@@ -21,6 +21,10 @@ os.environ.setdefault("JWT_SECRET", "secret-de-test")
 os.environ["DB_PATH"] = os.path.join(_TMP, "test.db")
 os.environ["UPLOADS_DIR"] = os.path.join(_TMP, "uploads")
 os.environ["PRECHARGER_MODELES"] = "0"
+# Comptes de démo activés pour les tests uniquement (ENF-03 : désactivés par défaut)
+MDP_DEMO = "mdp-de-test"
+os.environ["DEMO_SEED"] = "1"
+os.environ["DEMO_PASSWORD"] = MDP_DEMO
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -38,7 +42,7 @@ def client():
 
 
 def _token(client, email):
-    r = client.post("/auth/login", data={"username": email, "password": "password"})
+    r = client.post("/auth/login", data={"username": email, "password": MDP_DEMO})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 

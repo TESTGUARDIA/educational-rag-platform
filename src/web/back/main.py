@@ -131,43 +131,60 @@ def init_db():
         colonnes = [r[1] for r in c.execute(f"PRAGMA table_info({table})")]
         if colonne not in colonnes:
             c.execute(f"ALTER TABLE {table} ADD COLUMN {colonne} {type_}")
-    # Seed utilisateurs
-    c.execute("SELECT COUNT(*) FROM Utilisateur")
-    if c.fetchone()[0] == 0:
-        users = [
-            ("Marie Dupont",   "marie.dupont@testguard.ai",   pwd.hash("password"), "teacher"),
-            ("Lucas Moreau",   "lucas.moreau@testguard.ai",   pwd.hash("password"), "student"),
-            ("Emma Lefebvre",  "emma.lefebvre@testguard.ai",  pwd.hash("password"), "student"),
-            ("Hugo Bernard",   "hugo.bernard@testguard.ai",   pwd.hash("password"), "student"),
-            ("Chloé Martin",   "chloe.martin@testguard.ai",   pwd.hash("password"), "student"),
-        ]
-        c.executemany("INSERT INTO Utilisateur(nom,email,mot_de_passe_hash,role) VALUES(?,?,?,?)", users)
-        # Seed devoir
-        c.execute("INSERT INTO Devoir(titre,description,date_limite,cree_par_id) VALUES(?,?,?,1)",
-                  ("Mathématiques – Intégrales", "Calcul intégral et sommes de Riemann",
-                   "2027-06-30 23:59:00"))
-        devoir_id = c.lastrowid
-        questions = [
-            ("Définissez l'intégrale de Riemann.", "Limite des sommes de Riemann quand n→∞", 4.0),
-            ("Calculez ∫₀¹ x² dx.", "1/3", 6.0),
-            ("Énoncer le théorème fondamental de l'analyse.", "F'(x)=f(x) si F=∫f", 5.0),
-            ("Donnez un exemple d'application des intégrales.", "Aire sous une courbe, etc.", 5.0),
-        ]
-        for i, (e, r, p) in enumerate(questions, 1):
-            c.execute("INSERT INTO Question(devoir_id,numero_ordre,enonce,reponse_attendue,points_attribues) VALUES(?,?,?,?,?)",
-                      (devoir_id, i, e, r, p))
-        students = [(2, None, 17, 2), (3, None, None, 84), (4, None, None, 12), (5, None, 15, 5)]
-        for uid, _, note, ia_score in students:
-            c.execute("INSERT INTO Soumission(devoir_id,etudiant_id,statut_global,note_finale_humaine) VALUES(?,?,?,?)",
-                      (devoir_id, uid, 'noté' if note else 'soumis', note))
-            s_id = c.lastrowid
-            c.execute("INSERT INTO RapportDetectionIA(soumission_id,score_ia_global,statut_analyse) VALUES(?,?,?)",
-                      (s_id, ia_score/100, 'analysé'))
-            if note:
-                c.execute("INSERT INTO CorrectionAutomatique(soumission_id,note_ia_suggeree,statut_correction,commentaires_ia) VALUES(?,?,?,?)",
-                          (s_id, note-0.5, 'validé', 'Réponses cohérentes et bien structurées.'))
+    _creer_comptes_demo(c)
     con.commit()
     con.close()
+
+# Comptes de démonstration (ENF-03) : jamais créés par défaut, jamais de mot de passe
+# dans le code. Il faut DEMO_SEED=1 et DEMO_PASSWORD dans .env.
+COMPTES_DEMO = [
+    ("Marie Dupont",  "marie.dupont@testguard.ai",  "teacher"),
+    ("Lucas Moreau",  "lucas.moreau@testguard.ai",  "student"),
+    ("Emma Lefebvre", "emma.lefebvre@testguard.ai", "student"),
+    ("Hugo Bernard",  "hugo.bernard@testguard.ai",  "student"),
+    ("Chloé Martin",  "chloe.martin@testguard.ai",  "student"),
+]
+
+def _creer_comptes_demo(c):
+    """Crée les comptes et le devoir de démonstration, une seule fois, si demandé."""
+    if os.environ.get("DEMO_SEED") != "1":
+        return
+    mot_de_passe = os.environ.get("DEMO_PASSWORD", "")
+    if not mot_de_passe:
+        log.warning("DEMO_SEED=1 mais DEMO_PASSWORD est vide : comptes de démo non créés")
+        return
+    if c.execute("SELECT 1 FROM Utilisateur WHERE email=?", (COMPTES_DEMO[0][1],)).fetchone():
+        return                                     # déjà créés lors d'un démarrage précédent
+    h = pwd.hash(mot_de_passe)
+    c.executemany("INSERT INTO Utilisateur(nom,email,mot_de_passe_hash,role) VALUES(?,?,?,?)",
+                  [(nom, email, h, role) for nom, email, role in COMPTES_DEMO])
+    ids = {email: c.execute("SELECT id FROM Utilisateur WHERE email=?", (email,)).fetchone()[0]
+           for _, email, _ in COMPTES_DEMO}
+    # Seed devoir
+    c.execute("INSERT INTO Devoir(titre,description,date_limite,cree_par_id) VALUES(?,?,?,?)",
+              ("Mathématiques – Intégrales", "Calcul intégral et sommes de Riemann",
+               "2027-06-30 23:59:00", ids["marie.dupont@testguard.ai"]))
+    devoir_id = c.lastrowid
+    questions = [
+        ("Définissez l'intégrale de Riemann.", "Limite des sommes de Riemann quand n→∞", 4.0),
+        ("Calculez ∫₀¹ x² dx.", "1/3", 6.0),
+        ("Énoncer le théorème fondamental de l'analyse.", "F'(x)=f(x) si F=∫f", 5.0),
+        ("Donnez un exemple d'application des intégrales.", "Aire sous une courbe, etc.", 5.0),
+    ]
+    for i, (e, r, p) in enumerate(questions, 1):
+        c.execute("INSERT INTO Question(devoir_id,numero_ordre,enonce,reponse_attendue,points_attribues) VALUES(?,?,?,?,?)",
+                  (devoir_id, i, e, r, p))
+    students = [("lucas.moreau@testguard.ai", 17, 2), ("emma.lefebvre@testguard.ai", None, 84),
+                ("hugo.bernard@testguard.ai", None, 12), ("chloe.martin@testguard.ai", 15, 5)]
+    for email, note, ia_score in students:
+        c.execute("INSERT INTO Soumission(devoir_id,etudiant_id,statut_global,note_finale_humaine) VALUES(?,?,?,?)",
+                  (devoir_id, ids[email], 'noté' if note else 'soumis', note))
+        s_id = c.lastrowid
+        c.execute("INSERT INTO RapportDetectionIA(soumission_id,score_ia_global,statut_analyse) VALUES(?,?,?)",
+                  (s_id, ia_score/100, 'analysé'))
+        if note:
+            c.execute("INSERT INTO CorrectionAutomatique(soumission_id,note_ia_suggeree,statut_correction,commentaires_ia) VALUES(?,?,?,?)",
+                      (s_id, note-0.5, 'validé', 'Réponses cohérentes et bien structurées.'))
 
 # ─── AUTH ───────────────────────────────────────────────────────────────────────
 def make_tokens(uid: int, role: str):
