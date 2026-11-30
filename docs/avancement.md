@@ -44,7 +44,7 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | Collecte des copies et génération IA appariée en français (chemin critique) | ⬜ |
 | WEB-02 : rôle administrateur | ⬜ |
 | WEB-02 : tests pytest des trois critères d'acceptation | ⬜ |
-| WEB-02 : httpOnly et PKCE, ou retirer l'affirmation | ⬜ |
+| WEB-02 : httpOnly et PKCE, ou retirer l'affirmation | 🟨 PR `docs/auth-readme` : affirmation retirée, README conforme au code (PKCE sans objet sans fournisseur d'identité externe) |
 | DET-02 : corpus français, filtres §8, splits par groupe, fiche descriptive | ⬜ |
 | Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ |
 | ENF-02 : anonymisation (NER spaCy) avant stockage | ⬜ |
