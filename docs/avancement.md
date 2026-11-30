@@ -49,6 +49,7 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ |
 | ENF-02 : anonymisation (NER spaCy) avant stockage | ⬜ |
 | ENF-03 : mots de passe de démonstration, gitleaks vert | ⬜ |
+| ENF-01 : revue « aucune API d'IA externe » | 🟨 PR `docs/revue-enf01` : revue statique conforme (`docs/revue-enf01.md`) ; revue du trafic réseau à faire |
 
 ## J3 — Modèles (18 décembre)
 
