@@ -8,6 +8,7 @@ import sqlite3, json, datetime, logging, os, shutil, uuid
 from contextlib import asynccontextmanager
 
 from src.web.back import services
+from src.data.anonymisation import anonymiser, detecter_langue
 
 log = logging.getLogger("testguardai.api")
 
@@ -416,9 +417,15 @@ def submit(body: SoumissionIn, taches: BackgroundTasks,
     c.execute("INSERT INTO Soumission(devoir_id,etudiant_id,statut_global) VALUES(?,?,?)",
               (body.devoir_id, u["id"], "soumis"))
     s_id = c.lastrowid
+    # ENF-02 : seule la version anonymisée est stockée (et donc analysée et corrigée)
+    noms = [row["nom"] for row in db.execute("SELECT nom FROM Utilisateur")]
+    langue = detecter_langue(" ".join(r.texte for r in body.reponses))
     for r in body.reponses:
+        texte, rapport = anonymiser(r.texte, langue=langue, noms_connus=noms)
+        if any(rapport.values()):
+            log.info("Soumission %s : données personnelles masquées %s", s_id, rapport)
         c.execute("INSERT INTO ReponseEtudiant(soumission_id,question_id,texte_etudiant) VALUES(?,?,?)",
-                  (s_id, r.question_id, r.texte))
+                  (s_id, r.question_id, texte))
     # Détection IA (pôle Évaluation) après la réponse : l'étudiant n'attend pas le modèle
     c.execute("INSERT INTO RapportDetectionIA(soumission_id,statut_analyse) VALUES(?,?)",
               (s_id, "en_cours"))

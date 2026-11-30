@@ -1,0 +1,10 @@
+{
+  "langue": "fr",
+  "noms_connus": ["Lucas Moreau", "Chloé Martin"],
+  "donnees_personnelles": [
+    {"type": "NOM", "valeur": "Lucas Moreau"},
+    {"type": "NUM_ETUDIANT", "valeur": "E21904512"},
+    {"type": "EMAIL", "valeur": "lucas.moreau@exemple.fr"},
+    {"type": "TEL", "valeur": "06 12 34 56 78"}
+  ]
+}
