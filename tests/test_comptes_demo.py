@@ -11,14 +11,14 @@ from src.web.back import main
 
 def _init(monkeypatch, tmp_path, **env):
     monkeypatch.setattr(main, "DB", str(tmp_path / "demo.db"))
-    for cle in ("DEMO_SEED", "DEMO_PASSWORD"):
+    for cle in ("DEMO_SEED", "DEMO_PASSWORD", "ADMIN_EMAIL", "ADMIN_PASSWORD"):
         monkeypatch.delenv(cle, raising=False)
     for cle, valeur in env.items():
         monkeypatch.setenv(cle, valeur)
     main.init_db()
     con = sqlite3.connect(main.DB)
     try:
-        return con.execute("SELECT COUNT(*) FROM Utilisateur").fetchone()[0]
+        return con.execute("SELECT COUNT(*) FROM Utilisateur WHERE role != 'admin'").fetchone()[0]
     finally:
         con.close()
 
