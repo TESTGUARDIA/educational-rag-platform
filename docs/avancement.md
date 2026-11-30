@@ -45,7 +45,7 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | WEB-02 : rôle administrateur | ⬜ |
 | WEB-02 : tests pytest des trois critères d'acceptation | ⬜ |
 | WEB-02 : httpOnly et PKCE, ou retirer l'affirmation | ⬜ |
-| DET-02 : corpus français, filtres §8, splits par groupe, fiche descriptive | ⬜ |
+| DET-02 : corpus français, filtres §8, splits par groupe, fiche descriptive | 🟨 Outils prêts (PR `feature/corpus-fr-outils`, `src/data/corpus_fr/construire.py`) ; données à collecter (cible du 17/11 : ≥ 10 000 textes, dont ≥ 300 copies réelles avant le 30/11/2022) |
 | Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ |
 | ENF-02 : anonymisation (NER spaCy) avant stockage | 🟨 PR `feature/anonymisation` : branchée dans `POST /soumissions`, voir `docs/anonymisation.md`. Rappel à mesurer sur de vraies copies annotées |
 | ENF-03 : mots de passe de démonstration, gitleaks vert | ⬜ |
