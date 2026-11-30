@@ -32,6 +32,21 @@ from pathlib import Path
 log = logging.getLogger("testguardai.anonymisation")
 
 TYPES = ("NOM", "EMAIL", "TEL", "NUM_ETUDIANT")
+
+# Noms de savants cités dans les cours (« théorème de Pythagore ») : ce ne sont pas des
+# données personnelles, et les masquer fausserait la correction automatique. La NER ne
+# les remplace pas. Un élève qui porte un de ces noms reste masqué par la liste de la
+# classe (étape 4, appliquée avant la NER).
+NOMS_PROTEGES = frozenset("""
+abel ampere archimede avogadro banach bayes bernoulli bezout bohr boltzmann bolzano boole
+cantor carnot cauchy cayley chasles coulomb cramer darboux descartes dirac dirichlet einstein
+euclide euler faraday fermat fibonacci fourier fresnel galilee galois gauss gram green
+hamilton heisenberg heine hermite hilbert hooke huygens jacobi jordan joule kelvin kepler
+kirchhoff kolmogorov lagrange laplace lavoisier lebesgue legendre leibniz lorentz maclaurin
+markov maxwell mendeleiev moivre napier navier newton noether ohm pascal planck poisson
+pythagore riemann rolle schmidt schrodinger schwarz simpson stirling stokes sylvester taylor
+tchebychev thales turing wallis watt weierstrass young
+""".split())
 MODELES_SPACY = {"fr": ("fr_core_news_md", "PER"), "en": ("en_core_web_sm", "PERSON")}
 LONGUEUR_MIN_PARTIE_NOM = 3     # « Le », « Da » : trop courts pour être cherchés seuls
 
@@ -116,10 +131,17 @@ def _remplacer_noms_ner(texte: str, langue: str) -> tuple[str, int]:
         return texte, 0
     etiquette = MODELES_SPACY[langue][1]
     # Les marqueurs déjà posés ([EMAIL], [NOM]…) ne sont jamais des personnes
-    entites = [e for e in nlp(texte).ents if e.label_ == etiquette and not e.text.startswith("[")]
+    entites = [e for e in nlp(texte).ents if e.label_ == etiquette and not e.text.startswith("[")
+               and not _nom_protege(e.text)]
     for e in sorted(entites, key=lambda e: e.start_char, reverse=True):
         texte = texte[:e.start_char] + "[NOM]" + texte[e.end_char:]
     return texte, len(entites)
+
+
+def _nom_protege(entite: str) -> bool:
+    """Vrai si chaque mot de l'entité est un nom de savant (« Riemann », « Gram-Schmidt »)."""
+    mots = re.findall(r"\w+", _sans_accents(entite))
+    return bool(mots) and all(m in NOMS_PROTEGES for m in mots)
 
 
 # ─── Langue ────────────────────────────────────────────────────────────────────

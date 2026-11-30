@@ -104,6 +104,20 @@ def test_ner_francais_nom_inconnu():
     assert rapport["NOM"] >= 1
 
 
+@pytest.mark.parametrize("phrase", ["Par le théorème de Pythagore, AC² = AB² + BC².",
+                                    "L'intégrale de Riemann est la limite des sommes de Riemann.",
+                                    "On applique la méthode de Newton puis le procédé de Gram-Schmidt."])
+def test_ner_noms_de_savants_conserves(phrase):
+    _exiger_modele("fr")
+    assert anonymiser(phrase) == (phrase, dict.fromkeys(TYPES, 0))
+
+
+def test_eleve_portant_un_nom_de_savant_reste_masque():
+    texte, _ = anonymiser("Copie de Blaise Pascal : la loi de Pascal s'applique.",
+                          noms_connus=["Blaise Pascal"])
+    assert "Pascal" not in texte and "Blaise" not in texte
+
+
 def test_ner_anglais_nom_inconnu():
     _exiger_modele("en")
     texte, rapport = anonymiser("Yesterday, John Carter explained the trapezoidal rule to me.", langue="en")

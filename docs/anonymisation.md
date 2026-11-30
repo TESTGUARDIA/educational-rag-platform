@@ -37,10 +37,13 @@ il peut être journalisé. Les valeurs remplacées ne sont jamais conservées.
 
 - **NER imparfaite** : spaCy rate des noms rares, étrangers ou écrits en minuscules.
   C'est pour cela que l'étape 4 (liste de la classe) existe et doit être alimentée.
-- **Faux positifs de la NER** : des noms propres qui ne sont pas des données personnelles
-  (« théorème de Pythagore », « intégrale de Riemann ») peuvent être remplacés par `[NOM]`.
-  Cela peut gêner la correction automatique d'une réponse qui cite un mathématicien. À mesurer
-  sur les vraies copies.
+- **Faux positifs de la NER** : spaCy prend « Pythagore », « Riemann » ou « Newton » pour des
+  personnes (vérifié). Masqués, ils fausseraient la correction automatique. La NER ne remplace
+  donc pas les noms de la liste `NOMS_PROTEGES` (environ 120 savants cités dans les cours).
+  Un élève qui porte l'un de ces noms reste masqué par la liste de la classe, appliquée avant
+  la NER. Les autres noms propres d'un cours (lieux, œuvres, savants absents de la liste)
+  peuvent encore être masqués : la liste est à compléter par les pôles, et l'effet sur la
+  correction est à mesurer sur les vraies copies.
 - **Numéros d'étudiant** : seuls les numéros précédés d'un mot-clé sont reconnus. Un numéro
   écrit seul n'est pas masqué, pour ne pas toucher aux nombres des copies de maths. Le format
   réel des numéros d'étudiant est à confirmer.
