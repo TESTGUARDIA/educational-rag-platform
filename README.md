@@ -128,8 +128,8 @@ pytest -q                     # backend web + branchements (modèles simulés)
 - **Thomas Tanneur** — Pôle Web
 - **Raphaël Johnson** — Pôle Évaluation
 - **Nina Schlienger** — Pôle Évaluation
-- **Anisse Benalegue** — Pôle Génération
+- **Anisse Benallegue** — Pôle Génération
 - **Alexis Doussaud-Pelletier** — Pôle Génération
 - **Arsène Brégeon** — Pôle Données
 - **Juliette Bros** — Pôle Données
-- **Virna Martinez** — Intégration (Web, Génération)
+- **Virna Martinez** — Pôle Cybersécurité
