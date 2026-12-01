@@ -9,7 +9,7 @@ Statuts : ⬜ à faire · 🟨 en cours · ✅ fait · ⛔ bloqué
 
 | Tâche | Statut | Remarque |
 |---|---|---|
-| Révoquer les clés Google vues dans `main` et la branche génération | 🟨 | À confirmer : 2 clés (`AIzaSyCV…`, `AIzaSyBO…`) restent dans l'historique public, ignorées par gitleaks via `.gitleaksignore` |
+| Révoquer les clés Google vues dans `main` et la branche génération | ✅ | Clés supprimées dans la console Google (confirmé par EGU le 01/12/2026). Elles restent dans l'historique public, ignorées par gitleaks via `.gitleaksignore` |
 | Renommer les branches en `feature/web-vanilla`, `feature/generation`, `feature/evaluation` | ✅ | Sauvegardes : tags `backup-*`, `archive/*` |
 | Créer `develop`, protéger `main`, taguer `archive/netlify-v0` | 🟨 | Protections de branche à activer (étape 7) |
 | Nettoyer le dépôt | ✅ | |
