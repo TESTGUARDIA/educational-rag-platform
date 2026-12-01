@@ -9,7 +9,7 @@ et la détection de l'usage d'une IA dans les copies étudiantes.
 |---|---|
 | Frontend | HTML / JS vanilla — servi par Nginx |
 | Backend | Python 3.11 + FastAPI + SQLite |
-| Auth | JWT (RFC 9068) + OAuth 2.1 PKCE (RFC 9700) |
+| Auth | JWT signé HS256 : jeton d'accès 15 min + refresh token 7 jours ; mots de passe hachés bcrypt |
 | Déploiement | Docker Compose |
 
 ## Démarrage rapide
@@ -128,8 +128,8 @@ pytest -q                     # backend web + branchements (modèles simulés)
 - **Thomas Tanneur** — Pôle Web
 - **Raphaël Johnson** — Pôle Évaluation
 - **Nina Schlienger** — Pôle Évaluation
-- **Anisse Benalegue** — Pôle Génération
+- **Anisse Benallegue** — Pôle Génération
 - **Alexis Doussaud-Pelletier** — Pôle Génération
 - **Arsène Brégeon** — Pôle Données
 - **Juliette Bros** — Pôle Données
-- **Virna Martinez** — Intégration (Web, Génération)
+- **Virna Martinez** — Pôle Cybersécurité
