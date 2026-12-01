@@ -59,7 +59,7 @@ Appelée par `src/web/back/services.py:generer_questions`, route `POST /devoirs/
 | Contexte du modèle | `OLLAMA_NUM_CTX` = 8 192 tokens | `.env` |
 | Température | 0,7 | `rag.py` |
 | Format de sortie | `format="json"` (grammaire JSON d'Ollama) | `rag.py` |
-| Nombre de questions | `NUM_QUESTIONS` = 5 par défaut, de 1 à 30 par appel (`NB_QUESTIONS_MAX`). **Écart** : GEN-01 demande de 1 à 20 | `.env`, `main.py` |
+| Nombre de questions | `NUM_QUESTIONS` = 5 par défaut, de 1 à 20 par appel (`NB_QUESTIONS_MAX`, comme le demande GEN-01 ; 30 dans `develop` avant la PR #28) | `.env`, `main.py` |
 
 ## 5. Résultats mesurés
 
