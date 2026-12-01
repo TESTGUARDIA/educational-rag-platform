@@ -4,9 +4,9 @@ Construction du corpus français de détection (DET-02) à partir de sources HOR
     python -m src.data.corpus_fr.construire --source D:/corpus/sources --sortie data/corpus_fr \
         [--noms noms_classe.txt] [--min-mots 50] [--max-mots 1000] [--jaccard 0.8] [--graine 42]
 
-Cible : ≥ 10 000 textes équilibrés humain / IA (DET-02). Copies réelles antérieures au
-30/11/2022 : ≥ 300 selon la cible validée par le client le 17/11, ≥ 1 000 selon le CDC v2 §8
-(écart à faire acter par écrit). La fiche descriptive affiche les deux.
+Cible : ≥ 10 000 textes équilibrés humain / IA (DET-02), dont ≥ 300 copies réelles antérieures
+au 30/11/2022. Objectif validé par le client (Slim Hammadi) le 17/11/2026, en remplacement
+des 1 000 copies du CDC v2 §8.
 
 Sources : fichiers .jsonl (un objet par ligne) ou .csv, avec les champs
     texte    (obligatoire)
@@ -59,7 +59,7 @@ DATE_LIMITE = dt.date(2022, 11, 30)
 LABELS = ("humain", "ia")
 PARTS = {"train": 0.8, "validation": 0.1, "test": 0.1}          # CDC §8 : 80 / 10 / 10 par groupe
 OBJECTIF_TEXTES = 10_000
-OBJECTIF_COPIES, OBJECTIF_COPIES_CDC = 300, 1_000                 # validé le 17/11 / CDC v2 §8
+OBJECTIF_COPIES = 300          # validé par le client le 17/11/2026 (remplace les 1 000 du CDC v2 §8)
 # Filtres de qualité imposés par le CDC §8 (les mêmes que pour les datasets 1 et 3)
 RATIO_MOTS_UNIQUES_MIN, REPETITION_PHRASE_MAX, DOMINANCE_MOT_MAX = 0.25, 3, 0.40
 
@@ -255,8 +255,7 @@ def construire(source: Path, sortie: Path, noms_connus: list[str] | None = None,
     (sortie / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
     (sortie / "fiche_descriptive.md").write_text(fiche_descriptive(stats), encoding="utf-8")
     journal(f"Total final : {len(valides)} textes (objectif {OBJECTIF_TEXTES}) ; "
-            f"copies réelles : {stats['copies_reelles']} (objectif {OBJECTIF_COPIES} validé le 17/11, "
-            f"{OBJECTIF_COPIES_CDC} au CDC v2)")
+            f"copies réelles : {stats['copies_reelles']} (objectif {OBJECTIF_COPIES})")
     journal("=" * 60)
     (sortie / "build_log.txt").write_text("\n".join(journal.lignes) + "\n", encoding="utf-8")
     return stats
@@ -295,7 +294,7 @@ def fiche_descriptive(s: dict) -> str:
          "| | Nombre | Objectif |", "|---|---|---|",
          f"| Textes retenus | {s['final']} | ≥ {OBJECTIF_TEXTES} |",
          f"| dont humains / IA | {s['par_classe'].get('humain', 0)} / {s['par_classe'].get('ia', 0)} | équilibré |",
-         f"| Copies réelles (antérieures au {DATE_LIMITE:%d/%m/%Y}) | {s['copies_reelles']} | ≥ {OBJECTIF_COPIES} (validé le 17/11) ; ≥ {OBJECTIF_COPIES_CDC} au CDC v2 §8 |",
+         f"| Copies réelles (antérieures au {DATE_LIMITE:%d/%m/%Y}) | {s['copies_reelles']} | ≥ {OBJECTIF_COPIES} (validé par le client le 17/11/2026) |",
          "", "## Sources", "", "| Source | Humain | IA | Licence |", "|---|---|---|---|"]
     l += [f"| {nom} | {v['humain']} | {v['ia']} | {v['licence'] or 'à renseigner'} |"
           for nom, v in sorted(s["par_source"].items())]
