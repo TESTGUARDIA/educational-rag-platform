@@ -24,7 +24,7 @@ MAX_PDF_SIZE = 20 * 1024 * 1024  # 20 Mo (ING-01)
 os.makedirs(UPLOADS_DIR, exist_ok=True)
 
 NB_QUESTIONS_DEFAUT = int(os.environ.get("NUM_QUESTIONS", "5"))
-NB_QUESTIONS_MAX    = 30
+NB_QUESTIONS_MAX    = 20    # GEN-01 : de 1 à 20 questions par test
 SEUIL_PAR_DEFAUT    = 0.5   # rapports enregistrés avant J1, sans seuil de modèle
 
 @asynccontextmanager
