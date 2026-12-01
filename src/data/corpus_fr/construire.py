@@ -2,10 +2,11 @@
 Construction du corpus français de détection (DET-02) à partir de sources HORS DÉPÔT.
 
     python -m src.data.corpus_fr.construire --source D:/corpus/sources --sortie data/corpus_fr \
-        [--noms noms_classe.txt] [--min-mots 50] [--max-mots 2000] [--jaccard 0.8] [--graine 42]
+        [--noms noms_classe.txt] [--min-mots 50] [--max-mots 1000] [--jaccard 0.8] [--graine 42]
 
-Cible validée le 17/11 : ≥ 10 000 textes équilibrés humain / IA, dont ≥ 300 copies réelles
-antérieures au 30/11/2022.
+Cible : ≥ 10 000 textes équilibrés humain / IA (DET-02). Copies réelles antérieures au
+30/11/2022 : ≥ 300 selon la cible validée par le client le 17/11, ≥ 1 000 selon le CDC v2 §8
+(écart à faire acter par écrit). La fiche descriptive affiche les deux.
 
 Sources : fichiers .jsonl (un objet par ligne) ou .csv, avec les champs
     texte    (obligatoire)
@@ -19,7 +20,9 @@ Sources : fichiers .jsonl (un objet par ligne) ou .csv, avec les champs
 Étapes, dans l'ordre, chacune comptée dans build_log.txt et la fiche descriptive :
     1. anonymisation (src/data/anonymisation.py), avant tout autre traitement
     2. langue française (projet_ia/detection/langue.py)
-    3. longueur entre --min-mots et --max-mots
+    3. longueur entre --min-mots et --max-mots (CDC §8 : 50 à 1 000 mots)
+    3b. filtres de qualité du CDC §8 : ratio de mots uniques ≥ 0,25, une même phrase au plus
+        3 fois, aucun mot au-delà de 40 % du texte
     4. textes humains : date antérieure au 30/11/2022 (sortie de ChatGPT)
     5. doublons exacts et quasi-doublons (Jaccard ≥ --jaccard sur des 3-grammes de mots)
     6. équilibrage humain / IA (sous-échantillonnage de la classe majoritaire)
@@ -54,8 +57,11 @@ from src.data.anonymisation import TYPES, anonymiser, detecter_langue  # noqa: E
 
 DATE_LIMITE = dt.date(2022, 11, 30)
 LABELS = ("humain", "ia")
-PARTS = {"train": 0.8, "validation": 0.1, "test": 0.1}
-OBJECTIF_TEXTES, OBJECTIF_COPIES = 10_000, 300
+PARTS = {"train": 0.8, "validation": 0.1, "test": 0.1}          # CDC §8 : 80 / 10 / 10 par groupe
+OBJECTIF_TEXTES = 10_000
+OBJECTIF_COPIES, OBJECTIF_COPIES_CDC = 300, 1_000                 # validé le 17/11 / CDC v2 §8
+# Filtres de qualité imposés par le CDC §8 (les mêmes que pour les datasets 1 et 3)
+RATIO_MOTS_UNIQUES_MIN, REPETITION_PHRASE_MAX, DOMINANCE_MOT_MAX = 0.25, 3, 0.40
 
 
 class Journal:
@@ -92,6 +98,17 @@ def lire_sources(dossier: Path) -> list[dict]:
 # ─── Filtres ───────────────────────────────────────────────────────────────────
 def _mots(texte: str) -> list[str]:
     return re.findall(r"\w+", texte.lower())
+
+
+def qualite_ok(texte: str) -> bool:
+    """Filtres de qualité du CDC §8 (textes répétitifs ou dégénérés)."""
+    mots = _mots(texte)
+    if not mots:
+        return False
+    phrases = Counter(p.strip().lower() for p in re.split(r"[.!?\n]+", texte) if p.strip())
+    return (len(set(mots)) / len(mots) >= RATIO_MOTS_UNIQUES_MIN
+            and max(phrases.values(), default=0) <= REPETITION_PHRASE_MAX
+            and Counter(mots).most_common(1)[0][1] / len(mots) < DOMINANCE_MOT_MAX)
 
 
 def _date(valeur) -> dt.date | None:
@@ -169,7 +186,7 @@ def decouper_par_groupe(textes: list[dict], rng: random.Random) -> dict[str, lis
 
 # ─── Pipeline ──────────────────────────────────────────────────────────────────
 def construire(source: Path, sortie: Path, noms_connus: list[str] | None = None, min_mots: int = 50,
-               max_mots: int = 2000, jaccard: float = 0.8, graine: int = 42, journal: Journal | None = None) -> dict:
+               max_mots: int = 1000, jaccard: float = 0.8, graine: int = 42, journal: Journal | None = None) -> dict:
     journal = journal or Journal()
     rng = random.Random(graine)
     rejets, anonymisation = Counter(), Counter()
@@ -196,6 +213,8 @@ def construire(source: Path, sortie: Path, noms_connus: list[str] | None = None,
          lambda t: detecter_langue(t["texte"], defaut=None) == "fr"),
         ("3. Longueur", "longueur_hors_bornes",
          lambda t: min_mots <= len(_mots(t["texte"])) <= max_mots),
+        ("3b. Qualité (mots uniques, répétitions, mot dominant)", "qualite_insuffisante",
+         lambda t: qualite_ok(t["texte"])),
         ("4a. Date des textes humains présente", "date_manquante",
          lambda t: t["label"] != "humain" or _date(t.get("date")) is not None),
         (f"4b. Date des textes humains < {DATE_LIMITE}", "date_posterieure",
@@ -236,7 +255,8 @@ def construire(source: Path, sortie: Path, noms_connus: list[str] | None = None,
     (sortie / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
     (sortie / "fiche_descriptive.md").write_text(fiche_descriptive(stats), encoding="utf-8")
     journal(f"Total final : {len(valides)} textes (objectif {OBJECTIF_TEXTES}) ; "
-            f"copies réelles : {stats['copies_reelles']} (objectif {OBJECTIF_COPIES})")
+            f"copies réelles : {stats['copies_reelles']} (objectif {OBJECTIF_COPIES} validé le 17/11, "
+            f"{OBJECTIF_COPIES_CDC} au CDC v2)")
     journal("=" * 60)
     (sortie / "build_log.txt").write_text("\n".join(journal.lignes) + "\n", encoding="utf-8")
     return stats
@@ -275,7 +295,7 @@ def fiche_descriptive(s: dict) -> str:
          "| | Nombre | Objectif |", "|---|---|---|",
          f"| Textes retenus | {s['final']} | ≥ {OBJECTIF_TEXTES} |",
          f"| dont humains / IA | {s['par_classe'].get('humain', 0)} / {s['par_classe'].get('ia', 0)} | équilibré |",
-         f"| Copies réelles (antérieures au {DATE_LIMITE:%d/%m/%Y}) | {s['copies_reelles']} | ≥ {OBJECTIF_COPIES} |",
+         f"| Copies réelles (antérieures au {DATE_LIMITE:%d/%m/%Y}) | {s['copies_reelles']} | ≥ {OBJECTIF_COPIES} (validé le 17/11) ; ≥ {OBJECTIF_COPIES_CDC} au CDC v2 §8 |",
          "", "## Sources", "", "| Source | Humain | IA | Licence |", "|---|---|---|---|"]
     l += [f"| {nom} | {v['humain']} | {v['ia']} | {v['licence'] or 'à renseigner'} |"
           for nom, v in sorted(s["par_source"].items())]
@@ -328,7 +348,7 @@ def main() -> int:
     p.add_argument("--sortie", type=Path, required=True, help="dossier de sortie (hors dépôt ou ignoré)")
     p.add_argument("--noms", type=Path, help="fichier texte : un nom connu par ligne (liste des classes)")
     p.add_argument("--min-mots", type=int, default=50)
-    p.add_argument("--max-mots", type=int, default=2000)
+    p.add_argument("--max-mots", type=int, default=1000)
     p.add_argument("--jaccard", type=float, default=0.8)
     p.add_argument("--graine", type=int, default=42)
     a = p.parse_args()

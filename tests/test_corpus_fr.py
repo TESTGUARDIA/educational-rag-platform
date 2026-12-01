@@ -43,6 +43,8 @@ def _ecrire_sources(dossier):
          "label": "humain", "date": "2020-01-01", "source": "copies_lycee", "sujet": "sujet0"},
         {"texte": "Je pense que la suite est bien croissante.", "label": "humain", "date": "2020-01-01",
          "source": "copies_lycee", "sujet": "sujet0"},
+        {"texte": "La suite est croissante. " * 5 + "Donc elle converge vers sa limite dans le cours.",
+         "label": "humain", "date": "2020-01-01", "source": "copies_lycee", "sujet": "sujet0"},
     ]
     ia = [{"texte": _phrase(i, decalage=5), "label": "ia", "source": "generation_locale",
            "sujet": f"sujet{i % 4}", "licence": "généré localement"} for i in range(12)]
@@ -71,6 +73,7 @@ def test_filtres_et_rejets_comptes(corpus):
     r = stats["rejets"]
     assert r["langue_non_francaise"] == 1
     assert r["longueur_hors_bornes"] == 1
+    assert r["qualite_insuffisante"] == 1                     # même phrase 5 fois (CDC §8 : ≤ 3)
     assert r["date_manquante"] == 1 and r["date_posterieure"] == 1
     assert r["doublon_exact"] == 1 and r["quasi_doublon"] == 1
 
@@ -106,6 +109,15 @@ def test_fichiers_et_fiche(corpus):
     assert "copies_lycee" in fiche and "date_posterieure" in fiche and "≥ 300" in fiche
     journal = (sortie / "build_log.txt").read_text(encoding="utf-8")
     assert "@" not in journal and "suite est croissante" not in journal     # aucun texte dans le journal
+
+
+@pytest.mark.parametrize("texte,attendu", [
+    ("Une phrase variée sur les intégrales, puis une autre sur les suites et leurs limites.", True),
+    ("Phrase répétée. " * 4 + "Fin du texte avec quelques mots différents ici.", False),   # > 3 fois
+    ("le " * 30 + "chat dort sur le canapé du salon", False),                                # mot dominant
+])
+def test_filtres_de_qualite_du_cdc(texte, attendu):
+    assert cf.qualite_ok(texte) is attendu
 
 
 def test_sortie_dans_le_depot_refusee(tmp_path):
