@@ -36,8 +36,8 @@ faux positifs sur de vraies copies (DET-06), pas d'entraînement. En attente du 
   `domain`, `length_category`.
 - **Utiliser la colonne `split` telle quelle.** Le découpage est fait par groupe
   (`group_id` : un même document source n'est jamais à la fois en entraînement et en test).
-- **Passer chaque texte par `prepare()`** (`fr_text_normalize.py` pour les jeux 6 et 9,
-  `en_text_normalize.py` pour le jeu 8) **avant l'entraînement et avant chaque prédiction**,
+- **Passer chaque texte par `prepare()`** (`src/data/normalisation/fr_text_normalize.py`
+  pour les jeux 6 et 9, `src/data/normalisation/en_text_normalize.py` pour le jeu 8) **avant l'entraînement et avant chaque prédiction**,
   y compris dans l'API. Sinon des détails de mise en forme (guillemets, espaces, markdown)
   trahissent l'étiquette et le score mesuré est faux.
 - Textes humains antérieurs au lancement de ChatGPT (30/11/2022) : année ≤ 2021 quand la
@@ -62,5 +62,5 @@ faux positifs sur de vraies copies (DET-06), pas d'entraînement. En attente du 
 - **Copies réelles en français** : en attente (voir plus haut). Tant qu'elles manquent, le
   taux de faux positifs sur de vraies copies n'est pas mesuré.
 
-Les scripts des jeux actuels (5, 6, 7, 8, 9) et les normaliseurs sont disponibles auprès du
-pôle Données.
+Les normaliseurs sont dans `src/data/normalisation/`. Les scripts de construction des jeux
+actuels (5, 6, 7, 8, 9) sont disponibles auprès du pôle Données.

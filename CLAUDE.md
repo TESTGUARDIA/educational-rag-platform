@@ -11,7 +11,7 @@ ajouter leur propre section dans ce fichier.
 - **Aucun jeu de données ni aucune copie d'étudiant dans Git**, même anonymisée : le dépôt est
   public, la licence DUMAS interdit la redistribution des jeux 7 et 9, et le registre RGPD
   (traitement T3) l'exclut.
-- **Chaque texte passe par `prepare()`** (normaliseur du pôle Données) avant l'entraînement
+- **Chaque texte passe par `prepare()`** (`src/data/normalisation/`, français ou anglais) avant l'entraînement
   et avant chaque prédiction. Utiliser la colonne `split` telle quelle (découpage par groupe).
 - **Le texte d'IA retouché par un étudiant n'est couvert par aucun jeu** : voir la section
   « Ce que les jeux ne couvrent pas encore » de `docs/donnees.md`.
