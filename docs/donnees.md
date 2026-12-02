@@ -51,5 +51,16 @@ faux positifs sur de vraies copies (DET-06), pas d'entraînement. En attente du 
 | 1 · détection anglais (94 896) | jeu 5 | 14 fois plus petit. Le journal annonçait 209 378 : c'était un premier passage sans filtres de qualité, écrasé sept minutes plus tard. |
 | 3 · « réécritures » (100 002) | jeux 8 (MixSet) et 9 | Étiquettes MAGE inversées sur 48 884 lignes. Une fois corrigé, il est déséquilibré (environ 51 000, 33 000 et 15 500), pas en tiers. Sa classe « IA reformulée » est un texte d'IA paraphrasé par une autre IA, **pas** un texte d'IA retouché par un étudiant. |
 
+## Ce que les jeux ne couvrent pas encore
+
+- **Texte d'IA retouché à la main par un étudiant** (scénario de test 3). Aucun jeu ne le
+  couvre : le jeu 3 ne le testait pas (voir ci-dessus). Le plus proche disponible est le
+  fichier de 3 600 textes mixtes humain/IA du jeu 8 (MixSet). Le chiffre de 15 à 31 % de
+  l'article ARB porte sur des textes **humains réécrits par une IA**, un autre cas : ne pas
+  l'utiliser pour ce scénario. Pour l'audit, présenter ce cas comme une limite connue, avec un
+  exemple fait à la main.
+- **Copies réelles en français** : en attente (voir plus haut). Tant qu'elles manquent, le
+  taux de faux positifs sur de vraies copies n'est pas mesuré.
+
 Les scripts des jeux actuels (5, 6, 7, 8, 9) et les normaliseurs sont disponibles auprès du
 pôle Données.
