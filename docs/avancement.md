@@ -41,12 +41,12 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 
 | Tâche | Statut |
 |---|---|
-| Collecte des copies et génération IA appariée en français (chemin critique) | ⬜ |
+| Collecte des copies et génération IA appariée en français (chemin critique) | 🟨 Corpus français prêt : jeu 9, 145 884 textes (72 942 humains d'avant 2022, 72 942 IA de 128 modèles), voir `docs/donnees.md`. Copies réelles (≥ 300) : en attente du tuteur |
 | WEB-02 : rôle administrateur | ⬜ |
 | WEB-02 : tests pytest des trois critères d'acceptation | ⬜ |
 | WEB-02 : httpOnly et PKCE, ou retirer l'affirmation | ⬜ |
 | DET-02 : corpus français, filtres §8, splits par groupe, fiche descriptive | ⬜ |
-| Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ |
+| Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ Lancement semaine du 1/12 (Juliette Bros, avec Nina Schlienger et Raphaël Johnson) |
 | ENF-02 : anonymisation (NER spaCy) avant stockage | ⬜ |
 | ENF-03 : mots de passe de démonstration, gitleaks vert | ⬜ |
 
