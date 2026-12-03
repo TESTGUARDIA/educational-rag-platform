@@ -8,12 +8,17 @@ Anonymisation des copies avant stockage (ENF-02).
 
 Remplacements, dans cet ordre :
   1. adresses e-mail            -> [EMAIL]
-  2. numéros de téléphone (FR)  -> [TEL]
+  2. numéros de téléphone (FR)  -> [TEL]           (avec séparateurs ou indicatif ; dix
+                                   chiffres collés seulement après « tél », « portable »…)
   3. numéros d'étudiant         -> [NUM_ETUDIANT]  (seulement s'ils sont annoncés :
                                    « n° étudiant », « matricule »… ; un nombre seul n'est
                                    jamais remplacé, les copies de maths en sont pleines)
-  4. noms connus (liste de la classe), insensibles à la casse et aux accents -> [NOM]
+  4. noms connus (liste de la classe) -> [NOM]
+       - nom complet : insensible à la casse et aux accents ;
+       - partie seule (« Moreau ») : seulement écrite avec une majuscule, et jamais si
+         c'est un mot courant (« Petit », « Masse ») ou un nom de savant (« Pascal »)
   5. noms de personnes détectés par spaCy (PER en français, PERSON en anglais) -> [NOM]
+     (seulement les entités qui commencent par une majuscule)
 
 Le rapport ne contient que des nombres, jamais les valeurs remplacées : il peut être
 journalisé sans risque. Si spaCy ou son modèle est absent (hors Docker), l'étape 5 est
@@ -45,18 +50,39 @@ hamilton heisenberg heine hermite hilbert hooke huygens jacobi jordan joule kelv
 kirchhoff kolmogorov lagrange laplace lavoisier lebesgue legendre leibniz lorentz maclaurin
 markov maxwell mendeleiev moivre napier navier newton noether ohm pascal planck poisson
 pythagore riemann rolle schmidt schrodinger schwarz simpson stirling stokes sylvester taylor
-tchebychev thales turing wallis watt weierstrass young
+tchebychev thales turing wallis watt weierstrass young zorn snell collatz
+""".split())
+
+# Mots courants qui sont aussi des noms de famille : une partie de nom seule ne les masque
+# pas (« Un petit angle », « Petit à petit »). Le nom complet reste masqué.
+MOTS_COURANTS = frozenset("""
+petit petite grand grande blanc blanche noir noire rouge vert verte brun brune roux rousse
+fort forte gros grosse long longue court courte bon bonne beau belle masse force point
+droit droite carre cote angle base aire rayon centre loi page rose lion loup roi
+fontaine riviere roche bois mur porte marchand boucher boulanger berger meunier moulin vigne
 """.split())
 MODELES_SPACY = {"fr": ("fr_core_news_md", "PER"), "en": ("en_core_web_sm", "PERSON")}
 LONGUEUR_MIN_PARTIE_NOM = 3     # « Le », « Da » : trop courts pour être cherchés seuls
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 # 06 12 34 56 78 · 06.12.34.56.78 · 0612345678 · +33 6 12 34 56 78 · 0033 6 12 34 56 78
-_TEL = re.compile(r"(?<![\w+])(?:(?:\+|00)33\s?(?:\(0\)\s?)?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d)")
+_TEL = re.compile(
+    # indicatif +33 / 0033 (séparateurs facultatifs) ou 0 suivi de groupes séparés
+    r"(?<![\w+])(?:(?:\+|00)33\s?(?:\(0\)\s?)?[1-9](?:[\s.-]?\d{2}){4}"
+    r"|0[1-9](?:[\s.-]\d{2}){4})(?!\d)"
+)
+# Dix chiffres collés (« 0612345678 ») : seulement annoncés, sinon « x = 0612345678 »
+# dans une copie de maths deviendrait [TEL]
+_TEL_COLLE = re.compile(
+    r"(?P<intro>\b(?:t[ée]l(?:[ée]phone)?|portable|mobile|phone|joindre|appel(?:er|ez)|"
+    r"num[ée]ro)\b[^\d\n]{0,15})(?P<num>0[1-9]\d{8})(?!\d)",
+    re.IGNORECASE,
+)
 _NUM_ETUDIANT = re.compile(
     r"(?P<intro>\b(?:n(?:°|o|um(?:[ée]ro)?)\.?\s*(?:d['’]\s*)?[ée]tudiant|matricule|"
-    r"identifiant\s+[ée]tudiant|student\s+(?:id|number|no\.?))\s*[:#]?\s*)"
-    r"(?P<num>[A-Za-z]{0,3}\d{4,12})\b",
+    r"identifiant\s+[ée]tudiant|student\s+(?:id|number|no\.?))\s*(?:(?:est|is)\s+)?[:#]?\s*)"
+    # lettres et chiffres mêlés (« E21904512 », « 2023A1234 »), au moins 4 chiffres
+    r"(?P<num>(?=(?:[A-Za-z]*\d){4})[A-Za-z0-9]{4,15})\b",
     re.IGNORECASE,
 )
 
@@ -69,6 +95,8 @@ def anonymiser(texte: str, langue: str = "fr", noms_connus: list[str] | None = N
 
     texte, rapport["EMAIL"] = _EMAIL.subn("[EMAIL]", texte)
     texte, rapport["TEL"] = _TEL.subn("[TEL]", texte)
+    texte, n = _TEL_COLLE.subn(r"\g<intro>[TEL]", texte)
+    rapport["TEL"] += n
     texte, rapport["NUM_ETUDIANT"] = _NUM_ETUDIANT.subn(r"\g<intro>[NUM_ETUDIANT]", texte)
     texte, n = _remplacer_noms_connus(texte, noms_connus or [])
     rapport["NOM"] += n
@@ -84,27 +112,41 @@ def _sans_accents(texte: str) -> str:
     return "".join(unicodedata.normalize("NFD", c.lower())[0] for c in texte)
 
 
-def _variantes(noms: list[str]) -> list[str]:
-    """Nom complet, puis chaque partie (« Jean-Pierre Dupont » -> Jean-Pierre, Jean, Pierre, Dupont)."""
-    vues = set()
+def _variantes(noms: list[str]) -> tuple[list[str], list[str]]:
+    """
+    (noms complets, parties seules), sans accents ni casse, du plus long au plus court.
+    « Jean-Pierre Dupont » -> complets : jean-pierre dupont ; parties : jean-pierre, jean,
+    pierre, dupont. Les parties trop courtes, courantes ou protégées sont écartées.
+    """
+    complets, parties = set(), set()
     for nom in noms:
         nom = " ".join(nom.split())
-        parties = [nom] + nom.split(" ")
-        parties += [p for partie in nom.split(" ") if "-" in partie for p in partie.split("-")]
-        for p in parties:
+        if not nom:
+            continue
+        if " " in nom:
+            complets.add(_sans_accents(nom))
+        morceaux = nom.split(" ")
+        morceaux += [p for m in nom.split(" ") if "-" in m for p in m.split("-")]
+        for p in morceaux:
             p = _sans_accents(p.strip(" -'’"))
-            if len(p) >= LONGUEUR_MIN_PARTIE_NOM:
-                vues.add(p)
-    return sorted(vues, key=len, reverse=True)     # le plus long d'abord : « Jean-Pierre » avant « Jean »
+            if len(p) >= LONGUEUR_MIN_PARTIE_NOM and p not in MOTS_COURANTS and p not in NOMS_PROTEGES:
+                parties.add(p)
+    par_longueur = lambda e: sorted(e, key=len, reverse=True)   # « Jean-Pierre » avant « Jean »
+    return par_longueur(complets), par_longueur(parties - complets)
 
 
 def _remplacer_noms_connus(texte: str, noms: list[str]) -> tuple[str, int]:
-    variantes = _variantes(noms)
-    if not variantes:
+    complets, parties = _variantes(noms)
+    if not complets and not parties:
         return texte, 0
-    motif = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(v) for v in variantes) + r")(?!\w)")
+    alternatives = [re.escape(v) for v in complets + parties]
+    motif = re.compile(r"(?<!\w)(?:" + "|".join(alternatives) + r")(?!\w)")
+    complets = set(complets)
     morceaux, fin, n = [], 0, 0
     for m in motif.finditer(_sans_accents(texte)):
+        # une partie seule n'est masquée que si elle est écrite avec une majuscule
+        if m.group() not in complets and not texte[m.start()].isupper():
+            continue
         morceaux += [texte[fin:m.start()], "[NOM]"]
         fin, n = m.end(), n + 1
     return "".join(morceaux) + texte[fin:], n
@@ -130,8 +172,9 @@ def _remplacer_noms_ner(texte: str, langue: str) -> tuple[str, int]:
     if nlp is None:
         return texte, 0
     etiquette = MODELES_SPACY[langue][1]
-    # Les marqueurs déjà posés ([EMAIL], [NOM]…) ne sont jamais des personnes
-    entites = [e for e in nlp(texte).ents if e.label_ == etiquette and not e.text.startswith("[")
+    # Les marqueurs déjà posés ([EMAIL], [NOM]…) ne sont jamais des personnes, ni un mot
+    # en minuscules (spaCy prend « cogito » pour une personne)
+    entites = [e for e in nlp(texte).ents if e.label_ == etiquette and e.text[:1].isupper()
                and not _nom_protege(e.text)]
     for e in sorted(entites, key=lambda e: e.start_char, reverse=True):
         texte = texte[:e.start_char] + "[NOM]" + texte[e.end_char:]

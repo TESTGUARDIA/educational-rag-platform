@@ -406,6 +406,18 @@ def _analyser_en_arriere_plan(sid: int) -> None:
     finally:
         con.close()
 
+def _noms_a_masquer(db, devoir_id: int, auteur: dict) -> list[str]:
+    """
+    Liste de la classe pour l'anonymisation (ENF-02) : l'auteur de la copie et les étudiants
+    qui ont déjà rendu ce devoir. Pas tous les comptes de la plateforme : plus la liste est
+    longue, plus des mots ordinaires (« petit », « masse ») risquent d'être masqués.
+    Il n'y a pas encore de table d'inscription aux devoirs : à brancher quand elle existera.
+    """
+    lignes = db.execute("""SELECT DISTINCT u.nom FROM Soumission s
+                           JOIN Utilisateur u ON u.id = s.etudiant_id
+                           WHERE s.devoir_id = ? AND u.role = 'student'""", (devoir_id,))
+    return [auteur["nom"], *(row["nom"] for row in lignes if row["nom"] != auteur["nom"])]
+
 @app.post("/soumissions")
 def submit(body: SoumissionIn, taches: BackgroundTasks,
            u=Depends(current_user), db=Depends(get_db)):
@@ -418,7 +430,7 @@ def submit(body: SoumissionIn, taches: BackgroundTasks,
               (body.devoir_id, u["id"], "soumis"))
     s_id = c.lastrowid
     # ENF-02 : seule la version anonymisée est stockée (et donc analysée et corrigée)
-    noms = [row["nom"] for row in db.execute("SELECT nom FROM Utilisateur")]
+    noms = _noms_a_masquer(db, body.devoir_id, u)
     langue = detecter_langue(" ".join(r.texte for r in body.reponses))
     for r in body.reponses:
         texte, rapport = anonymiser(r.texte, langue=langue, noms_connus=noms)
