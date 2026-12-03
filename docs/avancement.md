@@ -41,12 +41,12 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 
 | Tâche | Statut |
 |---|---|
-| Collecte des copies et génération IA appariée en français (chemin critique) | ⬜ |
+| Collecte des copies et génération IA appariée en français (chemin critique) | 🟨 Corpus français prêt : jeu 9, 145 884 textes (72 942 humains d'avant 2022, 72 942 IA de 128 modèles), voir `docs/donnees.md`. Copies réelles (≥ 300) : en attente du tuteur |
 | WEB-02 : rôle administrateur | ⬜ |
 | WEB-02 : tests pytest des trois critères d'acceptation | ⬜ |
 | WEB-02 : httpOnly et PKCE, ou retirer l'affirmation | ⬜ |
 | DET-02 : corpus français, filtres §8, splits par groupe, fiche descriptive | 🟨 Outils prêts (PR `feature/corpus-fr-outils`, `src/data/corpus_fr/construire.py`) ; données à collecter (≥ 10 000 textes ; dont ≥ 300 copies réelles avant le 30/11/2022, objectif validé par le client le 17/11 à la place des 1 000 du CDC §8) |
-| Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ |
+| Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ Lancement semaine du 1/12 (Juliette Bros, avec Nina Schlienger et Raphaël Johnson) |
 | ENF-02 : anonymisation (NER spaCy) avant stockage | 🟨 PR `feature/anonymisation` : branchée dans `POST /soumissions`, voir `docs/anonymisation.md`. Rappel à mesurer sur de vraies copies annotées |
 | ENF-03 : mots de passe de démonstration, gitleaks vert | ⬜ |
 
