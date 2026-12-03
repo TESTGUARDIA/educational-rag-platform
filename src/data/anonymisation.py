@@ -167,6 +167,11 @@ def _modele_spacy(langue: str):
         return None
 
 
+def ner_disponible(langue: str = "fr") -> bool:
+    """Vrai si le modèle spaCy de la langue est chargé (l'étape 5 sera appliquée)."""
+    return _modele_spacy(langue) is not None
+
+
 def _remplacer_noms_ner(texte: str, langue: str) -> tuple[str, int]:
     nlp = _modele_spacy(langue)
     if nlp is None:
