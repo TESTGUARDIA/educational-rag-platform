@@ -1,0 +1,3 @@
+chloé martin — groupe B.
+La suite u(n) = 2^n est géométrique de raison 2 : u(10) = 1024.
+J'ai travaillé cet exercice avec Lucas, qui m'a montré la récurrence.
