@@ -439,11 +439,14 @@ def generer_devoir(
 @app.get("/soumissions")
 def list_soumissions(devoir_id: int = None, u=Depends(current_user), db=Depends(get_db)):
     if u["role"] == "teacher":
-        q      = "SELECT s.*, u.nom as etudiant_nom FROM Soumission s JOIN Utilisateur u ON s.etudiant_id=u.id"
-        params = ()
+        # Un enseignant ne voit que les copies de SES devoirs (WEB-02, registre RGPD T2)
+        q      = ("SELECT s.*, u.nom as etudiant_nom FROM Soumission s "
+                  "JOIN Utilisateur u ON s.etudiant_id=u.id "
+                  "JOIN Devoir d ON s.devoir_id=d.id WHERE d.cree_par_id=?")
+        params = (u["id"],)
         if devoir_id:
-            q      += " WHERE s.devoir_id=?"
-            params  = (devoir_id,)
+            q      += " AND s.devoir_id=?"
+            params += (devoir_id,)
     else:
         q      = "SELECT s.*, u.nom as etudiant_nom FROM Soumission s JOIN Utilisateur u ON s.etudiant_id=u.id WHERE s.etudiant_id=?"
         params = (u["id"],)
@@ -577,12 +580,15 @@ def analyser_ia(sid: int, u=Depends(enseignant), db=Depends(get_db)):
 
 @app.get("/soumissions/{sid}/reponses")
 def get_reponses(sid: int, u=Depends(exiger_role("teacher", "student")), db=Depends(get_db)):
-    """Réponses d'une copie : l'enseignant, ou l'étudiant auteur de la copie uniquement."""
-    sub = db.execute("SELECT etudiant_id FROM Soumission WHERE id=?", (sid,)).fetchone()
+    """Réponses d'une copie : l'enseignant qui a créé le devoir, ou l'étudiant auteur de la copie."""
+    sub = db.execute("""SELECT s.etudiant_id, d.cree_par_id FROM Soumission s
+                        LEFT JOIN Devoir d ON s.devoir_id = d.id WHERE s.id=?""", (sid,)).fetchone()
     if not sub:
         raise HTTPException(404, "Soumission introuvable")
     if u["role"] == "student" and sub["etudiant_id"] != u["id"]:
         raise HTTPException(403, "Accès refusé à la copie d'un autre étudiant")
+    if u["role"] == "teacher" and sub["cree_par_id"] != u["id"]:
+        raise HTTPException(403, "Accès refusé : cette copie appartient au devoir d'un autre enseignant")
     rows = db.execute("""
         SELECT re.*, q.enonce, q.numero_ordre, q.points_attribues
         FROM ReponseEtudiant re
