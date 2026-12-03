@@ -81,7 +81,8 @@ avec `POST /soumissions/{id}/analyser-ia`.
 
 ## 5. Résultats mesurés (modèle anglais, `models/en/rapport_entrainement.json`)
 
-Entraînement sur 1 220 055 textes anglais. Test ouvert une seule fois : **67 903 textes**.
+Jeu 5 (anglais, texte général, 1 356 182 textes) : 1 220 055 en entraînement, 68 224 en
+validation, 67 903 en test. Le test n'a été ouvert qu'une fois. Ces textes ne sont pas des copies.
 
 | Au seuil 0,798 | Validation (68 224) | Test (67 903) |
 |---|---|---|
@@ -94,8 +95,10 @@ Entraînement sur 1 220 055 textes anglais. Test ouvert une seule fois : **67 90
 Matrice de confusion du test : 33 460 vrais négatifs, 334 faux positifs, 2 960 faux négatifs,
 31 149 vrais positifs. Au seuil de 0,5, l'accuracy est de 96,2 %, mais avec plus de faux positifs.
 
-**Français : non mesuré.** Il n'existe pas de modèle français (DET-04, J3) ni de corpus
-français (DET-02, outils en cours de relecture).
+**Français : non mesuré.** Il n'existe pas encore de modèle français (DET-04, J3). Le corpus
+français existe : jeux 6 (général, 600 000 textes) et 9 (écrits étudiants, 145 884 textes),
+voir `docs/donnees.md`. Les copies réelles qui serviront de test des faux positifs (DET-06)
+sont en attente.
 
 ## 6. Limites connues
 
@@ -113,4 +116,4 @@ français (DET-02, outils en cours de relecture).
 2. Pour le français : `camembert-base` + `bloom-560m`, avec la même cible de 1 % de faux positifs ?
 3. Quels paramètres de l'algorithme génétique ont été utilisés pour le modèle anglais
    (population, élite, générations) ?
-4. Le découpage `train` / `val` / `test` du modèle anglais était-il fait par groupe ?
+4. *(réglée par le pôle Données : tous les découpages sont faits par groupe.)*
