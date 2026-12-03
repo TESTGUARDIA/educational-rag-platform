@@ -40,9 +40,18 @@ def test_numero_etudiant_annonce(monkeypatch, intro):
     assert texte == f"Copie rendue, {intro}[NUM_ETUDIANT]." and rapport["NUM_ETUDIANT"] == 1
 
 
+@pytest.mark.parametrize("phrase", ["Mon numéro étudiant est 12345678.", "Matricule 2023A1234."])
+def test_numero_etudiant_formes_relevees_en_relecture(monkeypatch, phrase):
+    _sans_ner(monkeypatch)
+    texte, rapport = anonymiser(phrase)
+    assert "[NUM_ETUDIANT]" in texte and rapport["NUM_ETUDIANT"] == 1
+    assert "12345678" not in texte and "2023A1234" not in texte
+
+
 def test_nombres_d_une_copie_de_maths_conserves(monkeypatch):
     _sans_ner(monkeypatch)
-    copie = "On trouve 21904512 solutions, puis ∫₀¹ x² dx = 1/3 et 0612 ≠ 612,5 ; u(10) = 1024."
+    copie = ("On trouve 21904512 solutions, puis ∫₀¹ x² dx = 1/3 et 0612 ≠ 612,5 ; u(10) = 1024. "
+             "Enfin x = 0612345678 et la matrice a 2023 lignes.")
     assert anonymiser(copie) == (copie, dict.fromkeys(TYPES, 0))
 
 
@@ -54,10 +63,35 @@ def test_nom_connu_casse_quelconque(monkeypatch, ecrit):
     assert texte == "Copie de [NOM], groupe B." and rapport["NOM"] == 1
 
 
-def test_nom_connu_sans_accent_et_en_debut_de_phrase(monkeypatch):
+def test_nom_connu_sans_accent(monkeypatch):
     _sans_ner(monkeypatch)
-    texte, rapport = anonymiser("Chloe a relu. chloé aussi.", noms_connus=CLASSE)
-    assert texte == "[NOM] a relu. [NOM] aussi." and rapport["NOM"] == 2
+    texte, rapport = anonymiser("Chloe a relu, puis chloé martin aussi.", noms_connus=CLASSE)
+    assert texte == "[NOM] a relu, puis [NOM] aussi." and rapport["NOM"] == 2
+
+
+def test_partie_de_nom_en_minuscules_conservee(monkeypatch):
+    """Une partie seule n'est masquée qu'avec une majuscule : « lucas » peut être un mot."""
+    _sans_ner(monkeypatch)
+    assert anonymiser("le lucas et la moreau", noms_connus=CLASSE)[1]["NOM"] == 0
+
+
+# Relecture de la PR #23 : avec tous les comptes de la plateforme, des mots ordinaires
+# devenaient [NOM] et faussaient la correction automatique.
+@pytest.mark.parametrize("noms, phrase", [
+    (["Marie Petit", "Paul Masse"], "Un petit angle et une grande masse."),
+    (["Marie Petit", "Paul Masse"], "Petit à petit, la Masse volumique augmente."),
+    (["Pascal Durand"], "Le triangle de Pascal donne les coefficients binomiaux."),
+    (["Lucie Newton"], "La méthode de Newton converge vite."),
+])
+def test_mots_courants_et_savants_conserves(monkeypatch, noms, phrase):
+    _sans_ner(monkeypatch)
+    assert anonymiser(phrase, noms_connus=noms) == (phrase, dict.fromkeys(TYPES, 0))
+
+
+def test_nom_complet_toujours_masque_meme_si_mot_courant(monkeypatch):
+    _sans_ner(monkeypatch)
+    texte, _ = anonymiser("Copie de marie petit : un petit angle.", noms_connus=["Marie Petit"])
+    assert texte == "Copie de [NOM] : un petit angle."
 
 
 def test_nom_compose(monkeypatch):
@@ -112,10 +146,20 @@ def test_ner_noms_de_savants_conserves(phrase):
     assert anonymiser(phrase) == (phrase, dict.fromkeys(TYPES, 0))
 
 
-def test_eleve_portant_un_nom_de_savant_reste_masque():
+def test_eleve_portant_un_nom_de_savant(monkeypatch):
+    """Le nom complet est masqué ; « loi de Pascal » seul reste lisible pour la correction."""
+    _sans_ner(monkeypatch)
     texte, _ = anonymiser("Copie de Blaise Pascal : la loi de Pascal s'applique.",
                           noms_connus=["Blaise Pascal"])
-    assert "Pascal" not in texte and "Blaise" not in texte
+    assert texte == "Copie de [NOM] : la loi de Pascal s'applique."
+
+
+@pytest.mark.parametrize("phrase", ["Le cogito de Descartes est une certitude.",
+                                    "La loi de Snell-Descartes relie les angles.",
+                                    "Le lemme de Zorn et la conjecture de Collatz."])
+def test_ner_faux_positifs_releves_en_relecture(phrase):
+    _exiger_modele("fr")
+    assert anonymiser(phrase) == (phrase, dict.fromkeys(TYPES, 0))
 
 
 def test_ner_anglais_nom_inconnu():
@@ -149,3 +193,25 @@ def test_soumission_stockee_anonymisee(client, prof, eleve, faux_modeles):
     assert "[NOM]" in stocke and "[EMAIL]" in stocke and "[TEL]" in stocke
     # la détection IA (tâche de fond) n'a reçu que la version anonymisée
     assert faux_modeles["detecter"] == [[stocke]]
+
+
+def test_liste_de_la_classe_limitee_au_devoir(client, prof, eleve, faux_modeles, monkeypatch):
+    """Relecture PR #23 : l'auteur et les étudiants du devoir, pas tous les comptes."""
+    from src.web.back import main
+    vus = []
+    monkeypatch.setattr(main, "anonymiser",
+                        lambda texte, langue, noms_connus: (vus.append(noms_connus), (texte, {}))[1])
+    qs = client.get("/devoirs/1/questions", headers=eleve).json()
+    r = client.post("/soumissions", headers=eleve,
+                    json={"devoir_id": 1, "reponses": [{"question_id": qs[0]["id"], "texte": "Réponse."}]})
+    assert r.status_code == 200, r.text
+    import sqlite3
+    from contextlib import closing
+    with closing(sqlite3.connect(main.DB)) as con:
+        du_devoir = {n for (n,) in con.execute(
+            "SELECT DISTINCT u.nom FROM Soumission s JOIN Utilisateur u ON u.id = s.etudiant_id "
+            "WHERE s.devoir_id = 1 AND u.role = 'student'")}
+        enseignants = {n for (n,) in con.execute("SELECT nom FROM Utilisateur WHERE role = 'teacher'")}
+    (noms,) = vus
+    assert noms[0] == "Lucas Moreau" and set(noms) == du_devoir
+    assert enseignants and not enseignants & set(noms)
