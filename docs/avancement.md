@@ -5,6 +5,12 @@ jour dans la PR qui fait changer une exigence de statut (voir le modèle de PR).
 
 Statuts : ⬜ à faire · 🟨 en cours · ✅ fait · ⛔ bloqué
 
+Chaque exigence du CDC v2 a son issue GitHub (`ID : intitulé`, label du pôle, milestone du
+jalon). Les PR y renvoient par « Refs #… », jamais par « Closes » : une issue n'est fermée,
+à la main, que lorsque sa case « Preuve d'acceptation » est cochée avec le lien vers la
+preuve. Les issues de J1 restent ouvertes jusqu'au test sur machine vierge (ENF-10) et à la
+fusion de `develop` dans `main`.
+
 ## Sécuriser et organiser (30 oct. – 6 nov.)
 
 | Tâche | Statut | Remarque |
@@ -14,7 +20,7 @@ Statuts : ⬜ à faire · 🟨 en cours · ✅ fait · ⛔ bloqué
 | Créer `develop`, protéger `main`, taguer `archive/netlify-v0` | 🟨 | Protections de branche à activer (étape 7) |
 | Nettoyer le dépôt | ✅ | |
 | CODEOWNERS, modèle de PR, CI pytest + gitleaks | ✅ | gitleaks en CLI (l'action exige une licence pour une organisation) |
-| Milestones J1 à J5, une issue par exigence | ⬜ | |
+| Milestones J1 à J5, une issue par exigence | ✅ | 03/12/2026 : 5 milestones, 5 labels `pôle:*`, 50 issues (#30 à #79, ENF-08 en deux issues) |
 | `docs/` : CDC, état de l'art, avancement, traçabilité | 🟨 | CDC et état de l'art à déposer |
 | Point tuteurs : J1 avec réserve, renégociations, Virna au §9, ENF-02 | ⬜ | |
 | Demander les copies antérieures au 30/11/2022, réserver le GPU CRIStAL | ⬜ | |
