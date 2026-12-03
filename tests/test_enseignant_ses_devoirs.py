@@ -62,3 +62,41 @@ def test_etudiant_inchange(client, eleve, copie_autre_devoir):
     r = client.get("/soumissions", headers=eleve).json()
     assert sid in {s["id"] for s in r} and all(s["etudiant_nom"] == "Lucas Moreau" for s in r)
     assert client.get(f"/soumissions/{sid}/reponses", headers=eleve).status_code == 200
+
+
+# ─── Routes d'action sur une copie : 403 pour le devoir d'un autre enseignant ──
+@pytest.mark.parametrize("route, corps", [
+    ("corriger-auto", None),
+    ("noter",         {"note": 12}),
+    ("analyser-ia",   None),
+], ids=["corriger-auto", "noter", "analyser-ia"])
+def test_action_refusee_sur_la_copie_d_un_autre_enseignant(client, prof, autre_prof, copie_autre_devoir,
+                                                          route, corps):
+    _, sid = copie_autre_devoir
+    kw = {"json": corps} if corps else {}
+    assert client.post(f"/soumissions/1/{route}", headers=autre_prof, **kw).status_code == 403
+    assert client.post(f"/soumissions/{sid}/{route}", headers=prof, **kw).status_code == 403
+    # le propriétaire du devoir passe le contrôle (corriger-auto répond 400 : copie sans réponse)
+    assert client.post(f"/soumissions/{sid}/{route}", headers=autre_prof, **kw).status_code not in (403, 404)
+
+
+def test_noter_refuse_ne_modifie_pas_la_note(client, prof, autre_prof, copie_autre_devoir):
+    client.post("/soumissions/1/noter", headers=autre_prof, json={"note": 0})
+    copie = next(s for s in client.get("/soumissions", headers=prof).json() if s["id"] == 1)
+    assert copie["note_finale_humaine"] != 0
+
+
+def test_action_sur_copie_inexistante(client, prof):
+    assert client.post("/soumissions/9999/noter", headers=prof, json={"note": 10}).status_code == 404
+
+
+# ─── /stats : l'enseignant ne compte que ses devoirs, l'admin voit tout ────────
+def test_stats_limitees_aux_devoirs_de_l_enseignant(client, prof, autre_prof, admin, copie_autre_devoir):
+    _, sid = copie_autre_devoir
+    client.post(f"/soumissions/{sid}/noter", headers=autre_prof, json={"note": 4})
+    marie = client.get("/stats", headers=prof).json()
+    paul = client.get("/stats", headers=autre_prof).json()
+    tout = client.get("/stats", headers=admin).json()
+    assert paul["total"] == 1 and paul["moyenne"] == 4.0 and paul["pending"] == 0
+    assert tout["total"] == marie["total"] + paul["total"]
+    assert tout["pending"] == marie["pending"] + paul["pending"]
