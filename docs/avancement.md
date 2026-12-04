@@ -48,7 +48,7 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | DET-02 : corpus français, filtres §8, splits par groupe, fiche descriptive | ⬜ |
 | Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ |
 | ENF-02 : anonymisation (NER spaCy) avant stockage | ⬜ |
-| ENF-03 : mots de passe de démonstration, gitleaks vert | ⬜ |
+| ENF-03 : mots de passe de démonstration, gitleaks vert | 🟨 PR `fix/mots-de-passe-demo` : comptes de démo seulement avec `DEMO_SEED=1` + `DEMO_PASSWORD` |
 
 ## J3 — Modèles (18 décembre)
 

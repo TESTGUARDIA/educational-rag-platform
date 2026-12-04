@@ -40,12 +40,18 @@ Le site est disponible sur **http://localhost**.
 
 ### Comptes de démonstration
 
-| Rôle | Email | Mot de passe |
-|---|---|---|
-| Enseignant | marie.dupont@testguard.ai | password |
-| Étudiant | lucas.moreau@testguard.ai | password |
+Aucun compte n'est créé par défaut. Pour une démonstration en local, définir dans `.env` :
 
-> ⚠️ Changer les mots de passe avant tout déploiement non local.
+```bash
+DEMO_SEED=1
+DEMO_PASSWORD=<un mot de passe choisi pour la démo>
+```
+
+Au premier démarrage, l'API crée alors un enseignant (`marie.dupont@testguard.ai`),
+quatre étudiants (dont `lucas.moreau@testguard.ai`) et un devoir d'exemple, tous avec
+ce mot de passe. Sans `DEMO_PASSWORD`, aucun compte n'est créé (avertissement dans les logs).
+
+> ⚠️ Ne jamais activer `DEMO_SEED` sur un déploiement non local.
 
 ## Structure du projet
 
