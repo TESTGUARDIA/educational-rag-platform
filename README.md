@@ -40,12 +40,18 @@ Le site est disponible sur **http://localhost**.
 
 ### Comptes de démonstration
 
-| Rôle | Email | Mot de passe |
-|---|---|---|
-| Enseignant | marie.dupont@testguard.ai | password |
-| Étudiant | lucas.moreau@testguard.ai | password |
+Aucun compte n'est créé par défaut. Pour une démonstration en local, définir dans `.env` :
 
-> ⚠️ Changer les mots de passe avant tout déploiement non local.
+```bash
+DEMO_SEED=1
+DEMO_PASSWORD=<un mot de passe choisi pour la démo>
+```
+
+Au premier démarrage, l'API crée alors un enseignant (`marie.dupont@testguard.ai`),
+quatre étudiants (dont `lucas.moreau@testguard.ai`) et un devoir d'exemple, tous avec
+ce mot de passe. Sans `DEMO_PASSWORD`, aucun compte n'est créé (avertissement dans les logs).
+
+> ⚠️ Ne jamais activer `DEMO_SEED` sur un déploiement non local.
 
 ## Structure du projet
 
@@ -89,6 +95,20 @@ Détail et état de chaque exigence : [docs/avancement.md](docs/avancement.md).
   sont conservées en tags `archive/...`.
 - Les poids des modèles ne sont pas dans Git (CDC §8) : ils sont publiés en Release
   GitHub et téléchargés à l'installation.
+
+## Rôles et accès (WEB-02)
+
+| Rôle | Accès |
+|---|---|
+| Étudiant (`student`) | Ses évaluations, ses copies et ses résultats. Ne reçoit jamais les réponses attendues. |
+| Enseignant (`teacher`) | Cours, génération, copies, correction, détection IA, notes, statistiques. |
+| Administrateur (`admin`) | Comptes et rôles (`/admin/utilisateurs`), suppression des données d'un utilisateur sur demande (`DELETE /admin/utilisateurs/{id}/donnees`, ENF-02, ENF-13), supervision du stockage (`/admin/stockage`). |
+
+- Chaque route déclare les rôles autorisés (`exiger_role` dans `main.py`) : sinon HTTP 403.
+- Le rôle est relu en base à chaque requête : un changement de rôle ou une suppression
+  de compte s'applique immédiatement, sans attendre l'expiration du jeton.
+- Le premier administrateur est créé au démarrage depuis `ADMIN_EMAIL` et `ADMIN_PASSWORD`
+  (`.env`), s'il n'en existe aucun. Le dernier administrateur ne peut être ni rétrogradé ni supprimé.
 
 ## Branchements inter-pôles (J1)
 

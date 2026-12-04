@@ -226,7 +226,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px var(--grl)}
     <div class="fg"><label for="pinput">Mot de passe</label><input type="password" id="pinput" placeholder="••••••••" autocomplete="current-password"></div>
     <button class="bln" id="lbtn" onclick="doLogin()">Se connecter</button>
     <div id="lerr" style="color:#1C1B22;font-size:12px;margin-top:8px;min-height:16px;text-align:center"></div>
-    <div style="margin-top:12px;font-size:11px;color:var(--mu);text-align:center">Demo · mot de passe : <code>password</code></div>
+    <div style="margin-top:12px;font-size:11px;color:var(--mu);text-align:center">Démonstration : comptes créés avec <code>DEMO_SEED</code> (voir README)</div>
   </div>
 </div>
 
@@ -272,7 +272,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px var(--grl)}
             <div class="fg" style="margin:0"><label for="selMatiere">Matière</label><select id="selMatiere"><option>Mathématiques</option><option>Sciences</option><option>Histoire-Géographie</option></select></div>
             <div class="fg" style="margin:0"><label for="selClasse">Classe cible</label><select id="selClasse"><option>Terminale A</option><option>Terminale B</option><option>Première A</option></select></div>
           </div>
-          <div style="margin-top:16px;display:flex;gap:9px"><div class="fg" style="margin:0;width:110px"><label for="genNb">Questions</label><input type="number" id="genNb" min="1" max="30" value="5"></div><button class="btn bp" style="align-self:flex-end" onclick="genEval()">Générer une évaluation</button><button class="btn bs" style="align-self:flex-end">Sauvegarder</button></div>
+          <div style="margin-top:16px;display:flex;gap:9px"><div class="fg" style="margin:0;width:110px"><label for="genNb">Questions</label><input type="number" id="genNb" min="1" max="20" value="5"></div><button class="btn bp" style="align-self:flex-end" onclick="genEval()">Générer une évaluation</button><button class="btn bs" style="align-self:flex-end">Sauvegarder</button></div>
           <div id="genResult" style="margin-top:16px"></div>
         </div>
         <div class="card">
