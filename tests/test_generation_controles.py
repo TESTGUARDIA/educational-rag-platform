@@ -67,7 +67,7 @@ def test_schema_borne_et_champs_obligatoires():
 def _brancher(monkeypatch, reponses, texte=COURS):
     """PDF simulé d'une page, modèle simulé renvoyant `reponses` dans l'ordre."""
     pages = [SimpleNamespace(page_content=texte, metadata={})]
-    monkeypatch.setattr(rag, "PyPDFLoader", lambda path: SimpleNamespace(load=lambda: pages))
+    monkeypatch.setattr(rag, "_texte_du_pdf", lambda contenu: "\n\n".join(p.page_content for p in pages))
     appels = []
 
     class FauxLLM:

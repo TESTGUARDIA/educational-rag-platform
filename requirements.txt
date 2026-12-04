@@ -10,10 +10,9 @@ httpx>=0.27            # TestClient des tests pytest
 
 # ── Pôle Génération (src/api/rag.py) ──────────────────────────────────────────
 langchain-core
-langchain-community
 langchain-ollama
 langchain-text-splitters
-pypdf
+pymupdf>=1.24          # extraction structurée des cours PDF (ING-01 à ING-03)
 python-dotenv
 
 # ── Pôle Évaluation : voir src/evaluation/projet-ia/requirements.txt ──────────

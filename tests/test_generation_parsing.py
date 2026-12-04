@@ -54,7 +54,7 @@ def test_nb_questions_respecte(monkeypatch):
     from src.api import rag
 
     pages = [SimpleNamespace(page_content="Texte du cours. " * 100, metadata={})]
-    monkeypatch.setattr(rag, "PyPDFLoader", lambda path: SimpleNamespace(load=lambda: pages))
+    monkeypatch.setattr(rag, "_texte_du_pdf", lambda contenu: "\n\n".join(p.page_content for p in pages))
     reponse = json.dumps({"questions": [
         {"question": f"Question numéro {i} ?", "reponse": "R", "source": "Texte du cours. Texte du cours."}
         for i in range(3)]})

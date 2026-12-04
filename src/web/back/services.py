@@ -37,6 +37,13 @@ _verrou_evaluation = threading.Lock()
 
 
 # ─── GÉNÉRATION ────────────────────────────────────────────────────────────────
+def verifier_pdf(pdf: bytes, nom_fichier: str) -> int:
+    """ING-01 : lève ValueError (message pour l'enseignant) si le PDF est refusé ; renvoie son nombre de pages."""
+    from src.api.extraction import verifier_pdf as verifier
+
+    return verifier(pdf, nom_fichier)
+
+
 def generer_questions(pdf: bytes, nom_fichier: str, nb_questions: int) -> list[dict]:
     """Retourne [{"question": ..., "reponse": ...}] générés depuis le PDF (via Ollama)."""
     from src.api.rag import ingest_and_generate_questions

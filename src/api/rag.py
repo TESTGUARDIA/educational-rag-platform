@@ -14,16 +14,16 @@ import os
 import re
 import json
 import logging
-import tempfile
 import time
 import unicodedata
 from difflib import SequenceMatcher
 
 from dotenv import load_dotenv
-from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_ollama import ChatOllama
 from langchain_core.messages import HumanMessage
+
+from .extraction import extraire_texte
 
 load_dotenv()
 
@@ -129,15 +129,6 @@ def _escape_stray_backslashes(raw: str) -> str:
             out.append(raw[i])
             i += 1
     return "".join(out)
-
-
-def _clean_pdf_text(text: str) -> str:
-    """Supprime les artefacts courants d'extraction PDF (caractères de remplacement, boîtes, etc.)."""
-    text = text.replace('�', '')
-    text = text.replace('□', '')   # □ WHITE SQUARE
-    text = text.replace('■', '')   # ■ BLACK SQUARE
-    text = unicodedata.normalize('NFKC', text)
-    return text
 
 
 _TEXT_CMD_RE = re.compile(r'\\text\{(\\[a-zA-Z]+)\}')
@@ -258,19 +249,54 @@ Texte :
 """
 
 
-def _sections_du_pdf(file_bytes: bytes) -> list:
-    """Texte du PDF, nettoyé, découpé en sections couvrant tout le document (pas de retrieval)."""
-    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
-        tmp.write(file_bytes)
-        tmp_path = tmp.name
-    try:
-        documents = PyPDFLoader(tmp_path).load()
-    finally:
-        os.unlink(tmp_path)
-    for doc in documents:
-        doc.page_content = _clean_pdf_text(doc.page_content)
-    splitter = RecursiveCharacterTextSplitter(chunk_size=SECTION_CHAR_SIZE, chunk_overlap=0)
-    return splitter.split_documents(documents)
+class Section:
+    """Morceau du cours envoyé au modèle (page_content, comme les documents LangChain)."""
+    def __init__(self, page_content: str):
+        self.page_content = page_content
+
+
+def _texte_du_pdf(file_bytes: bytes) -> str:
+    """Texte structuré du cours (ING-02, ING-03) ; remplacé par une doublure dans les tests."""
+    return extraire_texte(file_bytes)
+
+
+def decouper_sections(texte: str, taille: int = SECTION_CHAR_SIZE) -> list[Section]:
+    """
+    Sections couvrant tout le cours, sans retrieval (ING-02), qui suivent sa structure (ING-03) :
+    une section commence de préférence à un titre « # » ou « ## » ; une section qui reprend
+    au milieu d'une partie est précédée du titre de cette partie, pour que le modèle sache
+    de quoi parle le passage.
+    """
+    blocs = [b.strip() for b in texte.split("\n\n") if b.strip()]
+    decoupe = RecursiveCharacterTextSplitter(chunk_size=taille, chunk_overlap=0)
+    sections, courant, titre = [], [], None
+
+    def fermer():
+        if courant:
+            sections.append(Section("\n\n".join(courant)))
+            courant.clear()
+
+    for bloc in blocs:
+        grand_titre = re.match(r"#{1,2} ", bloc) is not None
+        longueur = sum(len(b) + 2 for b in courant)
+        if courant and (longueur + len(bloc) > taille or (grand_titre and longueur >= taille // 2)):
+            fermer()
+            if titre and not bloc.startswith("#"):
+                courant.append(f"{titre} (suite)")
+        if bloc.startswith("#"):
+            titre = bloc
+        for morceau in (decoupe.split_text(bloc) if len(bloc) > taille else [bloc]):
+            if courant and sum(len(b) + 2 for b in courant) + len(morceau) > taille:
+                fermer()
+                if titre and not morceau.startswith("#"):
+                    courant.append(f"{titre} (suite)")
+            courant.append(morceau)
+    fermer()
+    return sections
+
+
+def _sections_du_pdf(file_bytes: bytes) -> list[Section]:
+    return decouper_sections(_texte_du_pdf(file_bytes))
 
 
 def _demander(llm, prompt: str, rapport: dict) -> list[dict] | None:
