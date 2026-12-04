@@ -30,6 +30,9 @@ ROUTES_ENSEIGNANT = [
     ("POST",   "/documents",                     {"files": {"files": ("c.pdf", PDF, "application/pdf")}}),
     ("GET",    "/documents",                     {}),
     ("DELETE", "/documents/1",                   {}),
+]
+# Enseignant (ses devoirs) et administrateur (vue globale)
+ROUTES_ENSEIGNANT_ET_ADMIN = [
     ("GET",    "/stats",                         {}),
 ]
 ROUTES_ETUDIANT = [
@@ -101,7 +104,7 @@ def test_c2_duree_du_jeton_acces_15_minutes(client):
 
 # ─── Critère 3 : un rôle n'ouvre pas les routes d'un autre rôle ────────────────
 MATRICE_REFUS = (
-    [("student", m, r, o) for m, r, o in ROUTES_ENSEIGNANT + ROUTES_ADMIN]
+    [("student", m, r, o) for m, r, o in ROUTES_ENSEIGNANT + ROUTES_ENSEIGNANT_ET_ADMIN + ROUTES_ADMIN]
     + [("teacher", m, r, o) for m, r, o in ROUTES_ETUDIANT + ROUTES_ADMIN]
     + [("admin",   m, r, o) for m, r, o in ROUTES_ENSEIGNANT + ROUTES_ETUDIANT]
 )
@@ -117,6 +120,13 @@ def test_c3_matrice_role_route(client, eleve, prof, admin, role, methode, route,
 @pytest.mark.parametrize("methode,route,opts", [r for r in ROUTES_ADMIN if r[0] == "GET"],
                          ids=lambda v: v if isinstance(v, str) else "")
 def test_c3_admin_autorise_sur_routes_admin(client, admin, methode, route, opts):
+    assert _appel(client, methode, route, opts, admin).status_code == 200
+
+
+@pytest.mark.parametrize("methode,route,opts", ROUTES_ENSEIGNANT_ET_ADMIN,
+                         ids=[f"{m} {r}" for m, r, _ in ROUTES_ENSEIGNANT_ET_ADMIN])
+def test_c3_enseignant_et_admin_autorises(client, prof, admin, methode, route, opts):
+    assert _appel(client, methode, route, opts, prof).status_code == 200
     assert _appel(client, methode, route, opts, admin).status_code == 200
 
 

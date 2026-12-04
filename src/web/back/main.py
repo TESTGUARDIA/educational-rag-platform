@@ -439,11 +439,14 @@ def generer_devoir(
 @app.get("/soumissions")
 def list_soumissions(devoir_id: int = None, u=Depends(current_user), db=Depends(get_db)):
     if u["role"] == "teacher":
-        q      = "SELECT s.*, u.nom as etudiant_nom FROM Soumission s JOIN Utilisateur u ON s.etudiant_id=u.id"
-        params = ()
+        # Un enseignant ne voit que les copies de SES devoirs (WEB-02, registre RGPD T2)
+        q      = ("SELECT s.*, u.nom as etudiant_nom FROM Soumission s "
+                  "JOIN Utilisateur u ON s.etudiant_id=u.id "
+                  "JOIN Devoir d ON s.devoir_id=d.id WHERE d.cree_par_id=?")
+        params = (u["id"],)
         if devoir_id:
-            q      += " WHERE s.devoir_id=?"
-            params  = (devoir_id,)
+            q      += " AND s.devoir_id=?"
+            params += (devoir_id,)
     else:
         q      = "SELECT s.*, u.nom as etudiant_nom FROM Soumission s JOIN Utilisateur u ON s.etudiant_id=u.id WHERE s.etudiant_id=?"
         params = (u["id"],)
@@ -505,6 +508,18 @@ def submit(body: SoumissionIn, taches: BackgroundTasks,
     taches.add_task(_analyser_en_arriere_plan, s_id)
     return {"id": s_id, "statut_analyse": "en_cours"}
 
+def _copie_de_l_enseignant(db, sid: int, u: dict) -> None:
+    """
+    404 si la copie n'existe pas ; 403 si elle appartient au devoir d'un autre enseignant
+    (WEB-02, registre RGPD T2 : « accès : l'enseignant du devoir »).
+    """
+    row = db.execute("""SELECT d.cree_par_id FROM Soumission s
+                        LEFT JOIN Devoir d ON s.devoir_id = d.id WHERE s.id=?""", (sid,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Soumission introuvable")
+    if row["cree_par_id"] != u["id"]:
+        raise HTTPException(403, "Accès refusé : cette copie appartient au devoir d'un autre enseignant")
+
 @app.post("/soumissions/{sid}/corriger-auto")
 def corriger_auto(sid: int, u=Depends(enseignant), db=Depends(get_db)):
     """
@@ -512,8 +527,7 @@ def corriger_auto(sid: int, u=Depends(enseignant), db=Depends(get_db)):
     pondéré par les points de la question, ramené sur 20. L'enseignant valide
     ensuite avec /soumissions/{sid}/noter.
     """
-    if not db.execute("SELECT id FROM Soumission WHERE id=?", (sid,)).fetchone():
-        raise HTTPException(404, "Soumission introuvable")
+    _copie_de_l_enseignant(db, sid, u)
     lignes = db.execute("""
         SELECT re.question_id, re.texte_etudiant, q.enonce, q.reponse_attendue,
                q.points_attribues, q.numero_ordre
@@ -558,6 +572,7 @@ def corriger_auto(sid: int, u=Depends(enseignant), db=Depends(get_db)):
 
 @app.post("/soumissions/{sid}/noter")
 def noter(sid: int, body: GradeIn, u=Depends(enseignant), db=Depends(get_db)):
+    _copie_de_l_enseignant(db, sid, u)
     db.execute("UPDATE Soumission SET note_finale_humaine=?, statut_global='noté' WHERE id=?",
                (body.note, sid))
     db.execute("UPDATE CorrectionAutomatique SET statut_correction='validé' WHERE soumission_id=?", (sid,))
@@ -566,8 +581,7 @@ def noter(sid: int, body: GradeIn, u=Depends(enseignant), db=Depends(get_db)):
 
 @app.post("/soumissions/{sid}/analyser-ia")
 def analyser_ia(sid: int, u=Depends(enseignant), db=Depends(get_db)):
-    if not db.execute("SELECT id FROM Soumission WHERE id=?", (sid,)).fetchone():
-        raise HTTPException(404, "Soumission introuvable")
+    _copie_de_l_enseignant(db, sid, u)
     res = services.detecter_ia(_textes_soumission(db, sid))
     _enregistrer_detection(db, sid, res)
     return {"statut_analyse": res["statut"], "score_ia_global": res.get("score"),
@@ -577,12 +591,15 @@ def analyser_ia(sid: int, u=Depends(enseignant), db=Depends(get_db)):
 
 @app.get("/soumissions/{sid}/reponses")
 def get_reponses(sid: int, u=Depends(exiger_role("teacher", "student")), db=Depends(get_db)):
-    """Réponses d'une copie : l'enseignant, ou l'étudiant auteur de la copie uniquement."""
-    sub = db.execute("SELECT etudiant_id FROM Soumission WHERE id=?", (sid,)).fetchone()
+    """Réponses d'une copie : l'enseignant qui a créé le devoir, ou l'étudiant auteur de la copie."""
+    sub = db.execute("""SELECT s.etudiant_id, d.cree_par_id FROM Soumission s
+                        LEFT JOIN Devoir d ON s.devoir_id = d.id WHERE s.id=?""", (sid,)).fetchone()
     if not sub:
         raise HTTPException(404, "Soumission introuvable")
     if u["role"] == "student" and sub["etudiant_id"] != u["id"]:
         raise HTTPException(403, "Accès refusé à la copie d'un autre étudiant")
+    if u["role"] == "teacher":
+        _copie_de_l_enseignant(db, sid, u)
     rows = db.execute("""
         SELECT re.*, q.enonce, q.numero_ordre, q.points_attribues
         FROM ReponseEtudiant re
@@ -678,14 +695,27 @@ def delete_document(doc_id: int, u=Depends(enseignant), db=Depends(get_db)):
 
 # ─── STATS ──────────────────────────────────────────────────────────────────────
 @app.get("/stats")
-def stats(u=Depends(enseignant), db=Depends(get_db)):
-    total    = db.execute("SELECT COUNT(*) FROM Soumission").fetchone()[0]
+def stats(u=Depends(exiger_role("teacher", "admin")), db=Depends(get_db)):
+    """
+    Tableau de bord. Un enseignant ne compte que les copies de SES devoirs (WEB-02) ;
+    l'administrateur garde la vue globale.
+    """
+    if u["role"] == "admin":
+        copies, params = "SELECT id FROM Soumission", ()
+    else:
+        copies = ("SELECT s.id FROM Soumission s JOIN Devoir d ON s.devoir_id = d.id "
+                  "WHERE d.cree_par_id = ?")
+        params = (u["id"],)
+    total    = db.execute(f"SELECT COUNT(*) FROM Soumission WHERE id IN ({copies})", params).fetchone()[0]
     # Seuil appris par le modèle de détection (faux positifs bornés), pas 0.5
     detected = db.execute(
         "SELECT COUNT(*) FROM RapportDetectionIA WHERE statut_analyse='analysé' "
-        "AND score_ia_global >= COALESCE(seuil, ?)", (SEUIL_PAR_DEFAUT,)).fetchone()[0]
-    avg_row  = db.execute("SELECT AVG(note_finale_humaine) FROM Soumission WHERE note_finale_humaine IS NOT NULL").fetchone()[0]
-    pending  = db.execute("SELECT COUNT(*) FROM Soumission WHERE statut_global='soumis'").fetchone()[0]
+        f"AND score_ia_global >= COALESCE(seuil, ?) AND soumission_id IN ({copies})",
+        (SEUIL_PAR_DEFAUT, *params)).fetchone()[0]
+    avg_row  = db.execute("SELECT AVG(note_finale_humaine) FROM Soumission "
+                          f"WHERE note_finale_humaine IS NOT NULL AND id IN ({copies})", params).fetchone()[0]
+    pending  = db.execute(f"SELECT COUNT(*) FROM Soumission WHERE statut_global='soumis' AND id IN ({copies})",
+                          params).fetchone()[0]
     return {"total": total, "detected": detected, "moyenne": round(avg_row or 0, 1), "pending": pending}
 
 # ─── ADMINISTRATION (CDC §4, WEB-02, ENF-02, ENF-13) ───────────────────────────
