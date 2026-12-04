@@ -25,6 +25,9 @@ os.environ["PRECHARGER_MODELES"] = "0"
 MDP_DEMO = "mdp-de-test"
 os.environ["DEMO_SEED"] = "1"
 os.environ["DEMO_PASSWORD"] = MDP_DEMO
+ADMIN_EMAIL, MDP_ADMIN = "admin@testguard.ai", "mdp-admin-de-test"
+os.environ["ADMIN_EMAIL"] = ADMIN_EMAIL
+os.environ["ADMIN_PASSWORD"] = MDP_ADMIN
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -41,10 +44,15 @@ def client():
         yield c
 
 
-def _token(client, email):
-    r = client.post("/auth/login", data={"username": email, "password": MDP_DEMO})
+def _token(client, email, mot_de_passe=MDP_DEMO):
+    r = client.post("/auth/login", data={"username": email, "password": mot_de_passe})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+@pytest.fixture()
+def admin(client):
+    return _token(client, ADMIN_EMAIL, MDP_ADMIN)
 
 
 @pytest.fixture()

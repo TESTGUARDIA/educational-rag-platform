@@ -42,8 +42,8 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | Tâche | Statut |
 |---|---|
 | Collecte des copies et génération IA appariée en français (chemin critique) | ⬜ |
-| WEB-02 : rôle administrateur | ⬜ |
-| WEB-02 : tests pytest des trois critères d'acceptation | ⬜ |
+| WEB-02 : rôle administrateur (comptes, rôles, suppression sur demande, stockage) | 🟨 PR `feature/role-admin` |
+| WEB-02 : tests pytest des trois critères d'acceptation | 🟨 `tests/test_web02_roles.py`, 50 tests verts |
 | WEB-02 : httpOnly et PKCE, ou retirer l'affirmation | ⬜ |
 | DET-02 : corpus français, filtres §8, splits par groupe, fiche descriptive | ⬜ |
 | Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ |
