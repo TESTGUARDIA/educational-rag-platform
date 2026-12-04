@@ -101,6 +101,7 @@ def test_generer_depuis_document_deja_depose_et_numerotation(client, prof, faux_
     ({"files": {"fichier": ("x.pdf", b"pas un pdf", "application/pdf")}}, 400),
     ({"data": {"nb_questions": "3"}}, 400),                                   # ni fichier ni document
     ({"files": {"fichier": ("x.pdf", PDF, "application/pdf")}, "data": {"nb_questions": "0"}}, 400),
+    ({"files": {"fichier": ("x.pdf", PDF, "application/pdf")}, "data": {"nb_questions": "21"}}, 400),  # GEN-01 : ≤ 20
     ({"data": {"document_id": "9999"}}, 404),
 ])
 def test_generer_entrees_invalides(client, prof, faux_modeles, kwargs, code):
@@ -108,6 +109,14 @@ def test_generer_entrees_invalides(client, prof, faux_modeles, kwargs, code):
     r = client.post(f"/devoirs/{did}/generer", headers=prof, **kwargs)
     assert r.status_code == code, r.text
     assert faux_modeles["generer"] == []
+
+
+def test_generer_20_questions_accepte(client, prof, faux_modeles):
+    """GEN-01 : la borne haute de 20 questions est acceptée."""
+    did = _creer_devoir(client, prof)
+    r = _generer(client, prof, did, nb=20)
+    assert r.status_code == 200, r.text
+    assert r.json()["nb_generees"] == 20
 
 
 def test_generer_reserve_au_proprietaire(client, prof, eleve, faux_modeles):
