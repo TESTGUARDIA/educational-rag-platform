@@ -33,7 +33,16 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from src.web.back import main, services  # noqa: E402
 
-PDF = b"%PDF-1.4\n% faux PDF de test\n"
+def _pdf_de_test() -> bytes:
+    """Vrai PDF d'une page : depuis ING-01, le backend ouvre chaque fichier pour le vérifier."""
+    import pymupdf
+
+    with pymupdf.open() as doc:
+        doc.new_page().insert_text((72, 72), "Cours de test : la dérivée d'une fonction.")
+        return doc.tobytes()
+
+
+PDF = _pdf_de_test()
 
 
 @pytest.fixture()

@@ -398,11 +398,11 @@ def generer_devoir(
 
     if fichier is not None:
         contenu = fichier.file.read(MAX_PDF_SIZE + 1)
-        if contenu[:4] != b"%PDF":
-            raise HTTPException(400, "Format invalide — ce fichier n'est pas un PDF")
-        if len(contenu) > MAX_PDF_SIZE:
-            raise HTTPException(400, "Fichier trop volumineux — maximum 20 Mo")
         nom = fichier.filename or "cours.pdf"
+        try:
+            services.verifier_pdf(contenu, nom)        # ING-01 : signature, taille, pages
+        except ValueError as e:
+            raise HTTPException(400, str(e))
         document_id = _enregistrer_pdf(db, nom, contenu, u["id"])
     elif document_id is not None:
         doc = db.execute("SELECT * FROM Document WHERE id=? AND uploade_par_id=?",
@@ -617,9 +617,9 @@ async def upload_documents(
     db=Depends(get_db)
 ):
     """
-    Upload jusqu'à 10 fichiers PDF simultanément (≤ 20 Mo chacun).
-    Validation magic bytes : vérifie que chaque fichier est bien un PDF,
-    indépendamment de son extension (ING-01 / ENF-03).
+    Upload jusqu'à 10 fichiers PDF simultanément (≤ 20 Mo et ≤ 300 pages chacun).
+    Chaque fichier est vérifié par sa signature et par son ouverture, indépendamment
+    de son extension (ING-01 / ENF-03).
     """
     if len(files) > 10:
         raise HTTPException(400, "Maximum 10 fichiers par envoi")
@@ -628,28 +628,16 @@ async def upload_documents(
     errors = []
 
     for f in files:
-        # Lire les 4 premiers octets pour valider le magic bytes PDF (%PDF)
-        header = await f.read(4)
-        if header != b"%PDF":
-            errors.append({
-                "fichier": f.filename,
-                "erreur": "Format invalide — ce fichier n'est pas un PDF"
-            })
-            continue
-
-        # Vérifier la taille (remettre le curseur au début pour lire le reste)
-        await f.seek(0)
-        contenu = await f.read()
-        if len(contenu) > MAX_PDF_SIZE:
-            errors.append({
-                "fichier": f.filename,
-                "erreur": f"Fichier trop volumineux ({len(contenu)//1024//1024} Mo) — maximum 20 Mo"
-            })
+        # ING-01 : signature %PDF-, PDF réellement lisible, ≤ 20 Mo, ≤ 300 pages
+        contenu = await f.read(MAX_PDF_SIZE + 1)
+        try:
+            services.verifier_pdf(contenu, f.filename or "cours.pdf")
+        except ValueError as e:
+            errors.append({"fichier": f.filename, "erreur": str(e)})
             continue
 
         # Sauvegarder avec un nom unique pour éviter les collisions
-        ext       = os.path.splitext(f.filename)[1] or ".pdf"
-        nom_safe  = f"{uuid.uuid4().hex}{ext}"
+        nom_safe  = f"{uuid.uuid4().hex}.pdf"         # jamais l'extension fournie par le client
         chemin    = os.path.join(UPLOADS_DIR, nom_safe)
         with open(chemin, "wb") as out:
             out.write(contenu)
