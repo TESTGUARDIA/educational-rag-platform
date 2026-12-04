@@ -230,3 +230,7 @@ uploads/
 
 # Frontend React
 node_modules/
+# Cours de test et sorties de mesure du pôle Génération (extraits de cours : jamais commités)
+cours_test/
+sortie_banc/
+sortie_problemes/
