@@ -46,6 +46,47 @@ MOTS_MIN_CITATION = 4        # une « source » de 2 mots se retrouve partout : 
 SEUIL_DOUBLON = 0.85         # similarité de deux questions au-delà de laquelle on garde la 1re
 
 
+# GEN-05 : taxonomie de Bloom révisée (Anderson et Krathwohl, 2001), du plus simple au plus exigeant
+BLOOM = ["memoriser", "comprendre", "appliquer", "analyser", "evaluer", "creer"]
+DIFFICULTES = ["facile", "moyen", "difficile"]
+
+# Verbes d'action typiques de chaque niveau : niveau de repli quand le modèle n'en donne pas
+# un valide, et indice de cohérence dans le rapport (accord modèle / verbe de la question).
+_VERBES_BLOOM = {
+    "memoriser": r"d[ée]finir|d[ée]finition|citer|nommer|[ée]noncer|rappeler|quel(le)?s? (est|sont)|qu'est-ce que|donner la d[ée]finition|lister|identifier",
+    "comprendre": r"expliquer|pourquoi|d[ée]crire|interpr[ée]ter|reformuler|illustrer|r[ée]sumer|que signifie",
+    "appliquer": r"calculer|d[ée]terminer|r[ée]soudre|appliquer|utiliser|montrer que|d[ée]river|tracer|construire le tableau",
+    "analyser": r"comparer|distinguer|analyser|diff[ée]rence|relation entre|lien entre|classer|d[ée]composer",
+    "evaluer": r"justifier|[ée]valuer|critiquer|discuter|argumenter|est-il (vrai|correct)|valider|d[ée]montrer",
+    "creer": r"proposer|concevoir|imaginer|inventer|[ée]laborer|cr[ée]er|formuler une hypoth[èe]se",
+}
+
+
+def bloom_par_verbe(question: str) -> str | None:
+    """Niveau de Bloom suggéré par le verbe d'action de la question (le plus exigeant trouvé)."""
+    q = (question or "").lower()
+    trouves = [niveau for niveau, motif in _VERBES_BLOOM.items() if re.search(motif, q)]
+    return max(trouves, key=BLOOM.index) if trouves else None
+
+
+def _normaliser(valeur, permis: list[str]) -> str | None:
+    """« Mémoriser », « EVALUER », « Évaluer » → valeur du vocabulaire, None si inconnue."""
+    v = unicodedata.normalize("NFKD", str(valeur or "")).encode("ascii", "ignore").decode().lower().strip()
+    v = {"se souvenir": "memoriser", "connaitre": "memoriser", "connaissance": "memoriser",
+         "comprehension": "comprendre", "application": "appliquer", "analyse": "analyser",
+         "evaluation": "evaluer", "creation": "creer", "moyenne": "moyen"}.get(v, v)
+    return v if v in permis else None
+
+
+def annoter_niveaux(q: dict) -> dict:
+    """GEN-05 : bloom et difficulte valides sur chaque question ; bloom_origine dit d'où vient le niveau."""
+    bloom = _normaliser(q.get("bloom"), BLOOM)
+    q["bloom_origine"] = "modele" if bloom else "verbe"
+    q["bloom"] = bloom or bloom_par_verbe(q.get("question", "")) or "comprendre"
+    q["difficulte"] = _normaliser(q.get("difficulte"), DIFFICULTES) or "moyen"
+    return q
+
+
 def schema_questions(n: int) -> dict:
     """Schéma JSON imposé au modèle (grammaire d'Ollama) : n questions au plus, champs obligatoires."""
     return {
@@ -57,8 +98,10 @@ def schema_questions(n: int) -> dict:
                 "raisonnement": {"type": "string"},
                 "reponse": {"type": "string"},
                 "source": {"type": "string"},
+                "bloom": {"type": "string", "enum": BLOOM},
+                "difficulte": {"type": "string", "enum": DIFFICULTES},
             },
-            "required": ["question", "raisonnement", "reponse", "source"],
+            "required": ["question", "raisonnement", "reponse", "source", "bloom", "difficulte"],
         }}},
         "required": ["questions"],
     }
@@ -228,7 +271,7 @@ def _build_prompt(filename: str, n_questions: int, text: str) -> str:
     return f"""Tu es un expert pédagogique. À partir du texte suivant extrait du document "{filename}", génère exactement {n_questions} couples question-réponse pertinents pour un examen.
 
 Retourne uniquement un objet JSON valide avec une clé "questions" contenant un tableau, sous ce format exact (respecte cet ordre de champs) :
-{{"questions": [{{"question": "...", "raisonnement": "...", "reponse": "...", "source": "..."}}, ...]}}
+{{"questions": [{{"question": "...", "raisonnement": "...", "reponse": "...", "source": "...", "bloom": "...", "difficulte": "..."}}, ...]}}
 
 Règles strictes :
 - N'utilise QUE les informations présentes littéralement dans le texte ci-dessous.
@@ -240,6 +283,18 @@ Règles strictes :
 - Le champ "reponse" ne doit contenir QUE la conclusion finale (le résultat, la définition, l'explication), jamais les étapes intermédiaires : celles-ci vont uniquement dans "raisonnement".
 - Toute formule ou expression mathématique (dans "raisonnement", "reponse" ET "source") doit être encadrée par $...$ (en ligne) ou $$...$$ (bloc), jamais en texte brut (pas de "x^2" ou "1/2", écris plutôt $x^2$ ou $\\frac{{1}}{{2}}$). Échappe bien chaque backslash LaTeX en JSON (\\\\frac, pas \\frac).
 - Règles LaTeX strictes : toujours écrire le backslash devant les commandes ($\\cdot$ jamais $cdot$, $\\hbar$ jamais $hbar$, $\\nabla$ jamais $nabla$, etc.). Ne jamais mettre une commande LaTeX à l'intérieur de \\text{{}} — par exemple $\\langle x \\rangle$ est correct, $\\text{{\\langle}} x \\text{{\\rangle}}$ est interdit.
+
+Annotation de chaque question :
+- "bloom" : le niveau de la taxonomie de Bloom que la question sollicite chez l'élève
+  - "memoriser" : restituer une définition, un énoncé, un fait (définir, citer, énoncer)
+  - "comprendre" : expliquer, reformuler, interpréter avec ses mots (expliquer pourquoi, décrire)
+  - "appliquer" : utiliser une règle ou une méthode dans une situation donnée (calculer, déterminer)
+  - "analyser" : décomposer, comparer, relier des notions (comparer, distinguer, quel lien entre)
+  - "evaluer" : juger, justifier, critiquer une affirmation (justifier, discuter, est-ce correct)
+  - "creer" : produire quelque chose de nouveau à partir du cours (proposer, concevoir)
+- "difficulte" : "facile" (une notion, réponse directe), "moyen" (deux notions ou une étape de
+  raisonnement), "difficile" (plusieurs étapes ou notions à combiner)
+Varie les niveaux : pas uniquement des questions "memoriser".
 
 Les questions doivent tester la compréhension du contenu, pas la mémorisation brute.
 Les réponses doivent être complètes et précises.
@@ -364,7 +419,7 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
                         {"question": q.get("question"), "source": q.get("source")})
                 continue
             q["source_verifiee"] = verdict
-            valides.append(q)
+            valides.append(annoter_niveaux(q))
         candidates_par_section.append((valides, n))
 
     # Doublons sur l'ensemble du test, puis n questions au plus par section
@@ -379,6 +434,12 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
     rapport["obtenues"] = len(questions)
     rapport["sources_exactes"] = sum(q["source_verifiee"] == "exacte" for q in questions)
     rapport["sources_approchees"] = len(questions) - rapport["sources_exactes"]
+    # GEN-05 : répartition des niveaux, et accord du modèle avec le verbe de la question
+    rapport["bloom"] = {b: sum(q["bloom"] == b for q in questions) for b in BLOOM}
+    rapport["difficulte"] = {d: sum(q["difficulte"] == d for q in questions) for d in DIFFICULTES}
+    comparables = [q for q in questions if q["bloom_origine"] == "modele" and bloom_par_verbe(q["question"])]
+    rapport["bloom_accord_verbe"] = (f"{sum(q['bloom'] == bloom_par_verbe(q['question']) for q in comparables)}"
+                                     f"/{len(comparables)}")
     rapport["duree_modele_s"] = round(rapport["duree_modele_s"], 1)
     rapport["duree_s"] = round(time.monotonic() - debut, 1)
     logger.info("[GEN] %s", json.dumps(rapport, ensure_ascii=False))

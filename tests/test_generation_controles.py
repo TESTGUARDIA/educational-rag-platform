@@ -60,7 +60,7 @@ def test_doublons_ecartes():
 def test_schema_borne_et_champs_obligatoires():
     s = schema_questions(3)["properties"]["questions"]
     assert s["maxItems"] == 3
-    assert set(s["items"]["required"]) == {"question", "raisonnement", "reponse", "source"}
+    assert set(s["items"]["required"]) == {"question", "raisonnement", "reponse", "source", "bloom", "difficulte"}
 
 
 # ── Circuit complet avec un modèle simulé ──────────────────────────────────────
