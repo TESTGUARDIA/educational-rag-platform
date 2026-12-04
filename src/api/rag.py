@@ -1,3 +1,15 @@
+"""
+Génération de questions de cours à partir d'un PDF (pôle Génération).
+
+Circuit : extraction du texte → nettoyage → sections couvrant tout le document →
+une requête par section, sortie contrainte par un schéma JSON (GEN-01) → contrôles :
+  - la `source` doit être une citation du texte de la section (GEN-02) ;
+  - pas de question en double dans le test (GEN-01) ;
+  - une section dont le JSON est invalide est redemandée une fois.
+Chaque appel produit un rapport chiffré (JSON valide du premier coup, questions
+écartées et pourquoi) : voir `generer_questions_pdf` et scripts/mesurer_generation.py.
+"""
+
 import os
 import re
 import json
@@ -5,6 +17,7 @@ import logging
 import tempfile
 import time
 import unicodedata
+from difflib import SequenceMatcher
 
 from dotenv import load_dotenv
 from langchain_community.document_loaders import PyPDFLoader
@@ -21,6 +34,34 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.1:8b")
 NUM_QUESTIONS = int(os.getenv("NUM_QUESTIONS", "10"))
 SECTION_CHAR_SIZE = int(os.getenv("SECTION_CHAR_SIZE", "1800"))
 OLLAMA_NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX", "8192"))
+# Basse température : des questions fidèles au cours plutôt que créatives (l'ancienne
+# valeur 0,7 favorisait les reformulations et les sources inventées).
+OLLAMA_TEMPERATURE = float(os.getenv("OLLAMA_TEMPERATURE", "0.2"))
+
+# Contrôle des citations (GEN-02) : part minimale des mots de la source retrouvés à la
+# suite dans le texte. 1,0 = citation exacte ; un peu moins tolère les artefacts
+# d'extraction (formules, césures) sans accepter une paraphrase.
+SEUIL_CITATION = 0.8
+MOTS_MIN_CITATION = 4        # une « source » de 2 mots se retrouve partout : pas une preuve
+SEUIL_DOUBLON = 0.85         # similarité de deux questions au-delà de laquelle on garde la 1re
+
+
+def schema_questions(n: int) -> dict:
+    """Schéma JSON imposé au modèle (grammaire d'Ollama) : n questions au plus, champs obligatoires."""
+    return {
+        "type": "object",
+        "properties": {"questions": {"type": "array", "maxItems": n, "items": {
+            "type": "object",
+            "properties": {
+                "question": {"type": "string"},
+                "raisonnement": {"type": "string"},
+                "reponse": {"type": "string"},
+                "source": {"type": "string"},
+            },
+            "required": ["question", "raisonnement", "reponse", "source"],
+        }}},
+        "required": ["questions"],
+    }
 
 
 def _distribute_questions(sections: list, total: int) -> list[int]:
@@ -61,6 +102,9 @@ def _distribute_questions(sections: list, total: int) -> list[int]:
     return counts
 
 
+_ECHAPPEMENT_UNICODE = re.compile(r"\\u[0-9a-fA-F]{4}")
+
+
 def _escape_stray_backslashes(raw: str) -> str:
     """Le modèle écrit souvent du LaTeX brut (\\frac, \\theta...) sans doubler le
     backslash comme demandé. JSON interprète alors \\f, \\n, \\t... comme des
@@ -73,6 +117,11 @@ def _escape_stray_backslashes(raw: str) -> str:
         if raw[i] == "\\" and i + 1 < n and raw[i + 1] in '"\\':
             out.append(raw[i:i + 2])
             i += 2
+        elif raw[i] == "\\" and _ECHAPPEMENT_UNICODE.match(raw, i):
+            # é est un caractère échappé valide (é), pas du LaTeX : on le garde.
+            # \underline, \upsilon… ne sont pas suivis de 4 chiffres hexadécimaux.
+            out.append(raw[i:i + 6])
+            i += 6
         elif raw[i] == "\\":
             out.append("\\\\")
             i += 1
@@ -140,6 +189,50 @@ def _parse_model_response(content: str) -> list[dict] | None:
     return [q for q in items if isinstance(q, dict) and str(q.get("question") or "").strip()]
 
 
+_COMMANDE_LATEX = re.compile(r"\\[a-zA-Z]+")
+_CESURE = re.compile(r"(\w)-\s*\n\s*(\w)")
+
+
+def _mots(texte: str) -> list[str]:
+    """Mots normalisés pour comparer une citation au texte : casse, accents composés,
+    apostrophes, césures de fin de ligne et commandes LaTeX ($\\frac$, $x^2$…) neutralisés."""
+    texte = unicodedata.normalize("NFKC", texte or "")
+    texte = _CESURE.sub(r"\1\2", texte)
+    texte = _COMMANDE_LATEX.sub(" ", texte).replace("’", "'")
+    texte = re.sub(r"[\^_{}]", "", texte)       # $x^2$ s'extrait « x2 » de la couche texte
+    return re.findall(r"\w+", texte.lower())
+
+
+def verifier_source(source: str, texte: str) -> str | None:
+    """
+    GEN-02 : « exacte » si les mots de la source se suivent tels quels dans le texte,
+    « approchee » si une suite d'au moins SEUIL_CITATION de ses mots s'y trouve
+    (artefacts d'extraction), None sinon (paraphrase, source inventée ou trop courte).
+    """
+    mots_source, mots_texte = _mots(source), _mots(texte)
+    if len(mots_source) < MOTS_MIN_CITATION:
+        return None
+    n = len(mots_source)
+    if any(mots_texte[i:i + n] == mots_source for i in range(len(mots_texte) - n + 1)):
+        return "exacte"
+    bloc = SequenceMatcher(None, mots_source, mots_texte, autojunk=False).find_longest_match(
+        0, n, 0, len(mots_texte))
+    return "approchee" if bloc.size / n >= SEUIL_CITATION else None
+
+
+def _sans_doublons(questions: list[dict]) -> tuple[list[dict], int]:
+    """GEN-01 : aucune question en double dans un test. Garde la première de chaque groupe."""
+    gardees, cles, ecartees = [], [], 0
+    for q in questions:
+        cle = " ".join(_mots(q.get("question", "")))
+        if any(cle == c or SequenceMatcher(None, cle, c).ratio() >= SEUIL_DOUBLON for c in cles):
+            ecartees += 1
+            continue
+        cles.append(cle)
+        gardees.append(q)
+    return gardees, ecartees
+
+
 def _build_prompt(filename: str, n_questions: int, text: str) -> str:
     return f"""Tu es un expert pédagogique. À partir du texte suivant extrait du document "{filename}", génère exactement {n_questions} couples question-réponse pertinents pour un examen.
 
@@ -165,66 +258,108 @@ Texte :
 """
 
 
-def ingest_and_generate_questions(file_bytes: bytes, filename: str,
-                                  nb_questions: int | None = None) -> list[dict]:
-    """Génère des couples question-réponse à partir d'un PDF.
-
-    nb_questions : nombre de questions voulu (défaut : variable NUM_QUESTIONS).
-    """
-    total = nb_questions if nb_questions and nb_questions > 0 else NUM_QUESTIONS
+def _sections_du_pdf(file_bytes: bytes) -> list:
+    """Texte du PDF, nettoyé, découpé en sections couvrant tout le document (pas de retrieval)."""
     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
         tmp.write(file_bytes)
         tmp_path = tmp.name
-
     try:
-        loader = PyPDFLoader(tmp_path)
-        documents = loader.load()
+        documents = PyPDFLoader(tmp_path).load()
     finally:
         os.unlink(tmp_path)
-
-    # Sections couvrant tout le document : pas de retrieval par similarité ici,
-    # il n'y a pas de question à comparer, le but est la couverture complète.
     for doc in documents:
         doc.page_content = _clean_pdf_text(doc.page_content)
-
     splitter = RecursiveCharacterTextSplitter(chunk_size=SECTION_CHAR_SIZE, chunk_overlap=0)
-    sections = splitter.split_documents(documents)
+    return splitter.split_documents(documents)
 
-    llm = ChatOllama(
-        model=OLLAMA_MODEL,
-        base_url=OLLAMA_BASE_URL,
-        format="json",
-        temperature=0.7,
-        num_ctx=OLLAMA_NUM_CTX,
-    )
 
-    question_counts = _distribute_questions(sections, total)
-
-    all_questions = []
-    for section, n_questions in zip(sections, question_counts):
-        if n_questions == 0:
-            continue
-        prompt = _build_prompt(filename, n_questions, section.page_content)
-
-        logger.error(
-            "[GEN] Contexte envoyé au modèle pour %s : %d caractères | extrait : %r",
-            filename, len(section.page_content), section.page_content[:300],
-        )
-
+def _demander(llm, prompt: str, rapport: dict) -> list[dict] | None:
+    """Un appel au modèle, relancé une fois si le JSON est invalide."""
+    for essai in (1, 2):
         t0 = time.monotonic()
-        response = llm.invoke([HumanMessage(content=prompt)])
-        elapsed = time.monotonic() - t0
+        contenu = llm.invoke([HumanMessage(content=prompt)]).content
+        rapport["duree_modele_s"] += time.monotonic() - t0
+        logger.debug("[GEN] Réponse brute (essai %d) : %r", essai, contenu)
+        questions = _parse_model_response(contenu)
+        if questions is not None:
+            if essai == 1:
+                rapport["json_valide_premier_coup"] += 1
+            return questions
+    rapport["json_invalide_apres_relance"] += 1
+    return None
 
-        logger.error("[GEN] Appel modèle pour %s : %.1fs", filename, elapsed)
-        logger.error("[GEN] Réponse brute du modèle pour %s : %r", filename, response.content)
 
-        section_questions = _parse_model_response(response.content)
-        if section_questions is None:
-            logger.error("[GEN] Échec json.loads() pour %s", filename)
+def generer_questions_pdf(file_bytes: bytes, filename: str,
+                          nb_questions: int | None = None) -> tuple[list[dict], dict]:
+    """
+    Génère les questions d'un PDF et renvoie (questions, rapport).
+
+    Chaque question garde question, raisonnement, reponse, source, plus
+    source_verifiee (« exacte » ou « approchee »). Le rapport donne les mesures de
+    GEN-01 et GEN-02 : JSON valide du premier coup, questions écartées et pourquoi.
+    """
+    total = nb_questions if nb_questions and nb_questions > 0 else NUM_QUESTIONS
+    debut = time.monotonic()
+    sections = _sections_du_pdf(file_bytes)
+    rapport = {"fichier": filename, "modele": OLLAMA_MODEL, "demandees": total,
+               "sections": len(sections), "sections_interrogees": 0,
+               "json_valide_premier_coup": 0, "json_invalide_apres_relance": 0,
+               "questions_recues": 0, "ecartees_sans_reponse": 0,
+               "ecartees_source_introuvable": 0, "ecartees_doublon": 0,
+               "sources_exactes": 0, "sources_approchees": 0,
+               "duree_modele_s": 0.0, "exemples_ecartes": []}
+
+    candidates_par_section = []
+    for section, n in zip(sections, _distribute_questions(sections, total)):
+        if n == 0:
             continue
-        # Le modèle dépasse parfois le nombre demandé : on respecte la répartition
-        all_questions.extend(_fix_model_questions(section_questions[:n_questions]))
+        rapport["sections_interrogees"] += 1
+        # Une question de plus que nécessaire : les contrôles en écartent une partie
+        demande = n + 1
+        llm = ChatOllama(model=OLLAMA_MODEL, base_url=OLLAMA_BASE_URL,
+                         format=schema_questions(demande), temperature=OLLAMA_TEMPERATURE,
+                         num_ctx=OLLAMA_NUM_CTX,
+                         # Plafond de sortie : un modèle qui boucle s'arrête au lieu de bloquer
+                         num_predict=600 * demande + 400)
+        recues = _demander(llm, _build_prompt(filename, demande, section.page_content), rapport)
+        if recues is None:
+            continue
+        rapport["questions_recues"] += len(recues)
+        valides = []
+        for q in _fix_model_questions(recues):
+            if not str(q.get("reponse") or "").strip():
+                rapport["ecartees_sans_reponse"] += 1
+                continue
+            verdict = verifier_source(str(q.get("source") or ""), section.page_content)
+            if verdict is None:
+                rapport["ecartees_source_introuvable"] += 1
+                if len(rapport["exemples_ecartes"]) < 10:   # pour juger le contrôle à la main
+                    rapport["exemples_ecartes"].append(
+                        {"question": q.get("question"), "source": q.get("source")})
+                continue
+            q["source_verifiee"] = verdict
+            valides.append(q)
+        candidates_par_section.append((valides, n))
 
-    logger.error("[GEN] Liste finale de questions pour %s : %r", filename, all_questions)
+    # Doublons sur l'ensemble du test, puis n questions au plus par section
+    toutes, rapport["ecartees_doublon"] = _sans_doublons(
+        [q for valides, _ in candidates_par_section for q in valides])
+    gardees_ids = {id(q) for q in toutes}
+    questions = []
+    for valides, n in candidates_par_section:
+        questions.extend([q for q in valides if id(q) in gardees_ids][:n])
+    questions = questions[:total]
 
-    return all_questions
+    rapport["obtenues"] = len(questions)
+    rapport["sources_exactes"] = sum(q["source_verifiee"] == "exacte" for q in questions)
+    rapport["sources_approchees"] = len(questions) - rapport["sources_exactes"]
+    rapport["duree_modele_s"] = round(rapport["duree_modele_s"], 1)
+    rapport["duree_s"] = round(time.monotonic() - debut, 1)
+    logger.info("[GEN] %s", json.dumps(rapport, ensure_ascii=False))
+    return questions, rapport
+
+
+def ingest_and_generate_questions(file_bytes: bytes, filename: str,
+                                  nb_questions: int | None = None) -> list[dict]:
+    """Questions générées depuis un PDF (interface utilisée par le backend web)."""
+    return generer_questions_pdf(file_bytes, filename, nb_questions)[0]

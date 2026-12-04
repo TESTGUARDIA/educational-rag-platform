@@ -34,6 +34,13 @@ def test_json_invalide():
     assert _parse_model_response("pas du json") is None
 
 
+def test_caractere_unicode_echappe_conserve():
+    # json.dumps et certains modèles écrivent é sous la forme é : ce n'est pas du LaTeX
+    r = _parse_model_response('{"questions": [{"question": "D\\u00e9riv\\u00e9e ?", "reponse": "$\\underline{x}$"}]}')
+    assert r[0]["question"] == "Dérivée ?"
+    assert r[0]["reponse"] == r"$\underline{x}$"
+
+
 def test_latex_non_echappe():
     r = _parse_model_response(r'{"questions": [{"question": "Q ?", "reponse": "$\frac{1}{2}$"}]}')
     assert r[0]["reponse"] == r"$\frac{1}{2}$"
@@ -48,7 +55,9 @@ def test_nb_questions_respecte(monkeypatch):
 
     pages = [SimpleNamespace(page_content="Texte du cours. " * 100, metadata={})]
     monkeypatch.setattr(rag, "PyPDFLoader", lambda path: SimpleNamespace(load=lambda: pages))
-    reponse = json.dumps({"questions": [{"question": f"Q{i} ?", "reponse": "R"} for i in range(3)]})
+    reponse = json.dumps({"questions": [
+        {"question": f"Question numéro {i} ?", "reponse": "R", "source": "Texte du cours. Texte du cours."}
+        for i in range(3)]})
 
     class FauxLLM:
         def __init__(self, **kw): pass
