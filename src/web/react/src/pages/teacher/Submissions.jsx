@@ -39,11 +39,15 @@ export default function Submissions() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [s, st] = await Promise.all([
+      const [s, st, dv] = await Promise.all([
         apiFetch('GET', '/soumissions'),
         apiFetch('GET', '/stats'),
+        apiFetch('GET', '/devoirs'),
       ]);
-      setSubs(s || []); setStats(st);
+      // /soumissions ne renvoie que devoir_id : le titre vient de /devoirs
+      const titres = Object.fromEntries((dv || []).map(d => [d.id, d.titre]));
+      setSubs((s || []).map(x => ({ ...x, devoir_titre: x.devoir_titre || titres[x.devoir_id] })));
+      setStats(st);
     } catch { toast('Erreur chargement'); }
     finally { setLoading(false); }
   }, []);
