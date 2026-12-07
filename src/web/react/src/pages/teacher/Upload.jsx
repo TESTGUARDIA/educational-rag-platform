@@ -2,7 +2,8 @@ import { useState, useRef } from 'react';
 import { apiFetch, apiUpload } from '../../utils/api';
 import { toast } from '../../utils/toast';
 
-const NB_QUESTIONS_MAX = 30;   // même borne que l'API (main.py)
+// GEN-01 : de 1 à 20 questions par test, même borne que l'API (NB_QUESTIONS_MAX dans main.py)
+const NB_QUESTIONS_MAX = 20;
 
 export default function Upload() {
   const [dragging, setDragging]   = useState(false);
@@ -53,7 +54,11 @@ export default function Upload() {
     if (generating) return;
     const pdf = files[genIdx];
     if (!pdf) { toast('Choisissez un cours au format PDF'); return; }
-    const nb = Math.min(Math.max(parseInt(nbQ, 10) || 5, 1), NB_QUESTIONS_MAX);
+    const nb = Number(nbQ);
+    if (!Number.isInteger(nb) || nb < 1 || nb > NB_QUESTIONS_MAX) {
+      setGenError(`Choisissez entre 1 et ${NB_QUESTIONS_MAX} questions.`);
+      return;
+    }
     const titre = `${matiere.trim() || 'Évaluation'} — ${pdf.name.replace(/\.pdf$/i, '')}`;
     setGenerating(true); setGenResult(null); setGenError('');
     try {
@@ -99,14 +104,13 @@ export default function Upload() {
           onClick={() => fileRef.current.click()}
           role="button"
           tabIndex={0}
-          aria-label="Zone de dépôt de fichiers PDF"
-          onKeyDown={e => e.key === 'Enter' && fileRef.current.click()}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileRef.current.click(); } }}
         >
           <div style={{ fontWeight:600, marginBottom:4, fontSize:14 }}>
             Glisser-déposer des fichiers PDF
           </div>
           <div style={{ color:'var(--mu)', fontSize:12 }}>
-            ou <span style={{ color:'var(--gr)', fontWeight:600 }}>parcourir</span>
+            {' '}ou <span style={{ color:'var(--grh)', fontWeight:600 }}>parcourir</span>
           </div>
         </div>
 
@@ -189,8 +193,10 @@ export default function Upload() {
           </div>
           <div className="fg">
             <label htmlFor="genNbQ">Questions</label>
-            <input id="genNbQ" type="number" min={1} max={NB_QUESTIONS_MAX} value={nbQ}
-              onChange={e => setNbQ(e.target.value)} />
+            <input id="genNbQ" type="number" min={1} max={NB_QUESTIONS_MAX} step={1} value={nbQ}
+              aria-describedby="genNbQAide" required
+              onChange={e => { setNbQ(e.target.value); setGenError(''); }} />
+            <span id="genNbQAide" style={{ fontSize:12, color:'var(--mu)' }}>De 1 à {NB_QUESTIONS_MAX}</span>
           </div>
         </div>
         <button className="btn btn-primary" onClick={generer} disabled={generating || !files.length}>
@@ -206,7 +212,7 @@ export default function Upload() {
               Génération en cours… (de quelques secondes à quelques minutes selon le cours)
             </p>
           )}
-          {genError && <p style={{ fontSize:13, fontWeight:600 }}>{genError}</p>}
+          {genError && <p role="alert" style={{ fontSize:13, fontWeight:600 }}>{genError}</p>}
           {genResult && <>
             <div className="card-title" style={{ fontSize:14, marginBottom:8 }}>
               {genResult.nb_generees} question(s) générée(s) — devoir « {genResult.titre} »

@@ -158,7 +158,7 @@ export default function Submissions() {
                 return (
                   <tr key={s.id} style={{ cursor:'pointer' }} onClick={() => openCopie(s)}>
                     <td><strong>{s.etudiant_nom}</strong></td>
-                    <td style={{ color:'var(--mu)', fontSize:12 }}>Devoir #{s.devoir_id}</td>
+                    <td style={{ fontSize:13 }}>{s.devoir_titre || `Devoir ${s.devoir_id}`}</td>
                     <td style={{  fontSize:12 }}>
                       {s.date_depot?.slice(0, 10) || '—'}
                     </td>
@@ -210,7 +210,7 @@ export default function Submissions() {
         open={!!current}
         onClose={() => setCurrent(null)}
         title={current ? `Copie de ${current.etudiant_nom}` : ''}
-        subtitle={current ? `Devoir #${current.devoir_id} · ${current.date_depot?.slice(0,10)}`
+        subtitle={current ? `${current.devoir_titre || `Devoir ${current.devoir_id}`} · ${current.date_depot?.slice(0,10)}`
           + (current.note_finale_humaine != null ? ` · Note : ${current.note_finale_humaine}/20` : '') : ''}
         actions={<>
           <button className="btn btn-secondary" onClick={() => setCurrent(null)}>Fermer</button>

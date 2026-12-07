@@ -14,3 +14,5 @@ node_modules/
 # Poids des modèles : téléchargés depuis la Release GitHub (scripts/telecharger_modeles.py)
 **/*.pkl
 src/evaluation/projet-ia/data/
+**/node_modules
+**/dist

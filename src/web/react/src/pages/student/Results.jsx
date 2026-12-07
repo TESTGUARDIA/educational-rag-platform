@@ -58,7 +58,7 @@ export default function StudentResults() {
                   : <div className="grade-mark" style={{ borderColor:'var(--bd)', color:'var(--mu)', transform:'none' }}><span>—</span></div>}
                 <div style={{flex:1}}>
                   <div style={{fontSize:13,fontWeight:600,marginBottom:2}}>
-                    {devoirs[s.devoir_id]||`Devoir #${s.devoir_id}`}
+                    {s.devoir_titre || devoirs[s.devoir_id] || `Devoir ${s.devoir_id}`}
                   </div>
                   <div style={{fontSize:12,color:'var(--mu)'}}>Rendu le {s.date_depot?.slice(0,10)||'—'}</div>
                   {s.correction?.commentaires_ia && (
