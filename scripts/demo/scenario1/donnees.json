@@ -1,0 +1,856 @@
+{
+ "titre": "Scenario 1 — C++ functions and recursion (5 questions)",
+ "langue": "en",
+ "source": "Mohler, Bunescu & Mihalcea (2011), « Learning to Grade Short Answer Questions using Semantic Similarity Measures and Dependency Graph Alignments », ACL 2011 — devoir 3 du jeu Texas/UNT, réponses d'étudiants de 2011 (avant fin 2022).",
+ "fichier_source": "mohler_dataset_edited.csv (colonnes id, question, desired_answer, student_answer, score_avg)",
+ "construction": "Questions 3.3 à 3.7 ; la copie k reprend la k-ième réponse de chaque question dans l'ordre du jeu d'origine (k = 1 à 30). Les réponses aux questions 4 et 5 de la copie 30 sont remplacées par des réponses écrites par une IA (Claude, Anthropic, 07/12/2026), sur consigne « réponds à la question comme un étudiant ».",
+ "questions": [
+  {
+   "numero": 1,
+   "id_source": "3.3",
+   "enonce": "How does the compiler handle inline functions?",
+   "reponse_attendue": "It makes a copy of the function code in every place where a function call is made.",
+   "points": 4
+  },
+  {
+   "numero": 2,
+   "id_source": "3.4",
+   "enonce": "What is the main advantage associated with function arguments that are passed by reference?",
+   "reponse_attendue": "It avoids making copies of large data structures when calling functions.",
+   "points": 4
+  },
+  {
+   "numero": 3,
+   "id_source": "3.5",
+   "enonce": "How are overloaded functions differentiated by the compiler?",
+   "reponse_attendue": "Based on the function signature. When an overloaded function is called, the compiler will find the function whose signature is closest to the given function call.",
+   "points": 4
+  },
+  {
+   "numero": 4,
+   "id_source": "3.6",
+   "enonce": "When defining a recursive function, what are possible causes for infinite recursion?",
+   "reponse_attendue": "If the recursion step is defined incorrectly, or if the base case is not included.",
+   "points": 4
+  },
+  {
+   "numero": 5,
+   "id_source": "3.7",
+   "enonce": "What are the similarities between iteration and recursion?",
+   "reponse_attendue": "They both involve repetition; they both have termination tests; they can both occur infinitely.",
+   "points": 4
+  }
+ ],
+ "copies": [
+  {
+   "copie": 1,
+   "etudiant": "Student 01",
+   "email": "scenario1.etudiant01@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "It expands the function's definition in that place. Once the functions is called you can use it as many times as you need. The compiler just expands on the function."
+    },
+    {
+     "question": 2,
+     "texte": "Overall the program has better performance (means it is faster) because it does not have to copy large amounts of data."
+    },
+    {
+     "question": 3,
+     "texte": "The compiler selects the proper functions to execute based on number, types and order of arguments in the function call."
+    },
+    {
+     "question": 4,
+     "texte": "A base case that is the simplest case for a problem so that the function will lead to it, if this does not happen then it will end up as an infinite loop. And a condition to know when to terminate."
+    },
+    {
+     "question": 5,
+     "texte": "Both involve a controlled repetition structures, and they both have a termination test. Also both of them can loop forever."
+    }
+   ]
+  },
+  {
+   "copie": 2,
+   "etudiant": "Student 02",
+   "email": "scenario1.etudiant02@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "When the compiler inline-expands a function call, the function's code gets inserted into the caller's code stream (conceptually similar to what happens with a #define macro). This can, depending on a zillion other things, improve performance, because the optimizer can procedurally integrate the called code — optimize the called code into the caller."
+    },
+    {
+     "question": 2,
+     "texte": "because you can't change the original and passing by reference limits memory needed for the program."
+    },
+    {
+     "question": 3,
+     "texte": "They differentiated by the compiler by the conditions/inputs used for one of the overloaded functions."
+    },
+    {
+     "question": 4,
+     "texte": "badly designed algorithyms. using recursion for a non recursive problem."
+    },
+    {
+     "question": 5,
+     "texte": "As discussed earlier, recursion may be used to process iterative actions. Recursion is used for calculations where the answer can be described in a function that relates to itself."
+    }
+   ]
+  },
+  {
+   "copie": 3,
+   "etudiant": "Student 03",
+   "email": "scenario1.etudiant03@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "The inline keyword advises the compiler to copy the function's code in place to avoid function calls; however the compiler can and typically does ignore the inline qualifier for all but the smallest functions."
+    },
+    {
+     "question": 2,
+     "texte": "Passing by reference can eliminate the pass-by-value overhead of copying large amounts of data."
+    },
+    {
+     "question": 3,
+     "texte": "The compiler distinguishes overloaded functions by their signatures. It encodes each function identifier with the number and types of its parameters to generate type-safe linkage, which ensures the proper overloaded function is called."
+    },
+    {
+     "question": 4,
+     "texte": "Infinite recursion can occur when the base case is omitted or the recursion step is written incorrectly so that it never converges on the base case."
+    },
+    {
+     "question": 5,
+     "texte": "Both iteration and recursion are based on control statements and involve repetition. They can both also occur indefinitely."
+    }
+   ]
+  },
+  {
+   "copie": 4,
+   "etudiant": "Student 04",
+   "email": "scenario1.etudiant04@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "The compiler can ignore the inline qualifier and typically does so for all but the smallest functions."
+    },
+    {
+     "question": 2,
+     "texte": "It is often more efficient to pass references, rather than large objects, to functions. This allows the compiler to pass the address of the object while maintaining the syntax that would have been used to access the object."
+    },
+    {
+     "question": 3,
+     "texte": "Overloaded functions are distinguished by their signatures, Name mangling or name decoration, and type-safe linkage ensures that proper overloaded functions is called and types of the arguments conform to tpes to the parameters."
+    },
+    {
+     "question": 4,
+     "texte": "Infinite recursion is an infinite loop if the condition is not met. Either omitting the base case, or writing the recursion step incorrectly so that it does not converge on the base case causes \"indefinite\" recursion, eventually exhausting memory."
+    },
+    {
+     "question": 5,
+     "texte": "Both are based on a control statement - Iteration-repetition structure - Recursion-selection structure Both involve repetition -Iteration-explicitly uses repetition structure -Recursion-repeated function calls Both involve a termination test -Iteration-loop-termination test -Recursion-base case Both gradually approach termination -Iteration-modifies counter until loop-termination test fails -Recursion-produces progressively simpler versions of problem Both can occur indefinitely -Iteration-if loop-continuation condition never fails -Recursion-if recursion step does not simplify the problem"
+    }
+   ]
+  },
+  {
+   "copie": 5,
+   "etudiant": "Student 05",
+   "email": "scenario1.etudiant05@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "Placing the qualifier inline before a function's return type in the function definition \"advises\" the compiler to generate a copy of the function's code in place to avoid a function call."
+    },
+    {
+     "question": 2,
+     "texte": "Pass by reference is good for performance reasons, because it can eliminate the pass by value overhead of copying large amounts of data."
+    },
+    {
+     "question": 3,
+     "texte": "The compiler selects proper function to execute based on number, types and order of arguments in the function call."
+    },
+    {
+     "question": 4,
+     "texte": "Either omitting the base case or writing the recursion step incorrectly so that it does not converge on the base case can cause an infinite recursion."
+    },
+    {
+     "question": 5,
+     "texte": "Iteration and recursion have many similarities: both are based on a control statement, involve repetition, involve a termination test, gradually approach termination and can occur infinitely."
+    }
+   ]
+  },
+  {
+   "copie": 6,
+   "etudiant": "Student 06",
+   "email": "scenario1.etudiant06@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "You declare your inline function in the header or before your int main(). You then can call that function at anytime in your main program quickly and easily."
+    },
+    {
+     "question": 2,
+     "texte": "You do not alter the original value of the variable that was passed."
+    },
+    {
+     "question": 3,
+     "texte": "By the type they are initilized with (int, char, etc.)"
+    },
+    {
+     "question": 4,
+     "texte": "Not having a base case that returns a base value."
+    },
+    {
+     "question": 5,
+     "texte": "Both rely on repetition, both have a base case, both can become an infinite loop. Anything recursive can also be solved with iteration."
+    }
+   ]
+  },
+  {
+   "copie": 7,
+   "etudiant": "Student 07",
+   "email": "scenario1.etudiant07@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "It expands a small function out... making your code longer, but also makes it run faster."
+    },
+    {
+     "question": 2,
+     "texte": "Don't have to make copies of stuff."
+    },
+    {
+     "question": 3,
+     "texte": "It selects the proper function to execute based on number, types and order of arguments in the function call."
+    },
+    {
+     "question": 4,
+     "texte": "Incorrect or missing base case. Must reduce to the base case. The function must get simpler each time it is run (converge to the base case)."
+    },
+    {
+     "question": 5,
+     "texte": "Both will repeat (loop) until a condition is met, and exit the loop. Both are capable of entering an infinite loop."
+    }
+   ]
+  },
+  {
+   "copie": 8,
+   "etudiant": "Student 08",
+   "email": "scenario1.etudiant08@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "the function is not treated as a separate unit like other functions"
+    },
+    {
+     "question": 2,
+     "texte": "you do not use unessesary memory space to copy variables between functions"
+    },
+    {
+     "question": 3,
+     "texte": "overloaded functions must have the same return type but different input parameters"
+    },
+    {
+     "question": 4,
+     "texte": "no base case no change in values."
+    },
+    {
+     "question": 5,
+     "texte": "anything you can do iterativly you can do recursively"
+    }
+   ]
+  },
+  {
+   "copie": 9,
+   "etudiant": "Student 09",
+   "email": "scenario1.etudiant09@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "When the program compiles,it will copy the function inplace, avoiding a function call."
+    },
+    {
+     "question": 2,
+     "texte": "It elimitates the need to copy large amonts of data"
+    },
+    {
+     "question": 3,
+     "texte": "It examines the names, types, and order of arguments on each function."
+    },
+    {
+     "question": 4,
+     "texte": "If at each recursive call the problem does not diminish or if it does not diminish to a base case, can cause infinite recursion."
+    },
+    {
+     "question": 5,
+     "texte": "Both are repetative and both have a end test."
+    }
+   ]
+  },
+  {
+   "copie": 10,
+   "etudiant": "Student 10",
+   "email": "scenario1.etudiant10@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "It replaces all instances of that function call with the inline code itself, resulting in longer but faster programs."
+    },
+    {
+     "question": 2,
+     "texte": "The function can change the data stored in a variable passed by reference directly."
+    },
+    {
+     "question": 3,
+     "texte": "unique function signatures"
+    },
+    {
+     "question": 4,
+     "texte": "Omitting the base case or incorrectly calling the recursive step."
+    },
+    {
+     "question": 5,
+     "texte": "Incorrectly writing either can result in infinite loops, both perform the same task over and over."
+    }
+   ]
+  },
+  {
+   "copie": 11,
+   "etudiant": "Student 11",
+   "email": "scenario1.etudiant11@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "The compiler can ignore the inline qualifier and typically does so for all but the smallest functions."
+    },
+    {
+     "question": 2,
+     "texte": "Gives called function the ability to access and modify the caller’s argument data."
+    },
+    {
+     "question": 3,
+     "texte": "Is based on number, types, and order of arguments in the function call."
+    },
+    {
+     "question": 4,
+     "texte": "The recursive problem cannot be reduced to reach the base case."
+    },
+    {
+     "question": 5,
+     "texte": "Both are based on a control statement. Both involve repetition. Both involve a termination test. Both gradually approach termination. Both can occur infinitely."
+    }
+   ]
+  },
+  {
+   "copie": 12,
+   "etudiant": "Student 12",
+   "email": "scenario1.etudiant12@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "Ignores the inline qualifier and typically does so for all but the smallest functions."
+    },
+    {
+     "question": 2,
+     "texte": "Gives called function the ability to access and modify the caller’s argument data directly."
+    },
+    {
+     "question": 3,
+     "texte": "Compiler selects proper function to execute based on number, types and order of arguments in the function call."
+    },
+    {
+     "question": 4,
+     "texte": "Lack of defining a base case, or writing the recursion step incorrectly so that it does not converge on the base case"
+    },
+    {
+     "question": 5,
+     "texte": "Both are based on a control statement, Both involve repetition, Both involve a termination test, Both gradually approach termination, Both can occur infinitely"
+    }
+   ]
+  },
+  {
+   "copie": 13,
+   "etudiant": "Student 13",
+   "email": "scenario1.etudiant13@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "If the function is small enough it will expand it but it will run faster as it will avoid making so many calls to the function."
+    },
+    {
+     "question": 2,
+     "texte": "It is more efficient and it changes the variable not online inside the function but outside so that the new value can be used elsewhere."
+    },
+    {
+     "question": 3,
+     "texte": "not answered"
+    },
+    {
+     "question": 4,
+     "texte": "Not having the proper case to leave the recursion"
+    },
+    {
+     "question": 5,
+     "texte": "not answered"
+    }
+   ]
+  },
+  {
+   "copie": 14,
+   "etudiant": "Student 14",
+   "email": "scenario1.etudiant14@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "it treats them as the same function"
+    },
+    {
+     "question": 2,
+     "texte": "you don't make another copy and waste memory"
+    },
+    {
+     "question": 3,
+     "texte": "they have to have same return type, but different input parameters"
+    },
+    {
+     "question": 4,
+     "texte": "no base case, or the recursive calls do not converge to the base case"
+    },
+    {
+     "question": 5,
+     "texte": "anything you can do recursively you can do iteratively"
+    }
+   ]
+  },
+  {
+   "copie": 15,
+   "etudiant": "Student 15",
+   "email": "scenario1.etudiant15@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "Inline functions are copied in place, instead of being referenced."
+    },
+    {
+     "question": 2,
+     "texte": "Passing by reference eliminates the copying of large amounts of data, typical with pass by value."
+    },
+    {
+     "question": 3,
+     "texte": "Overloaded functions are differentiated by their parameters."
+    },
+    {
+     "question": 4,
+     "texte": "No base case, or an incorrectly written recursion step that does not converge on the base case will lead to infinite recursion."
+    },
+    {
+     "question": 5,
+     "texte": "Many problems can be solved by both iteration and recursion, and either may go into a condition of infinite execution if a termination test is omitted."
+    }
+   ]
+  },
+  {
+   "copie": 16,
+   "etudiant": "Student 16",
+   "email": "scenario1.etudiant16@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "For inline functions, the compiler creates a copy of the function's code in place so it doesn't have to make a function call and add to the function call stack."
+    },
+    {
+     "question": 2,
+     "texte": "If a function's arguments are large in size, computing time and memory space is not wasted copying down the argument and passing it to the function. Also pass by reference gives the function called the permission to read edit the argument directly."
+    },
+    {
+     "question": 3,
+     "texte": "The compiler selects the right function to execute from the number, types and order of arguments in the function call."
+    },
+    {
+     "question": 4,
+     "texte": "If the recursion function never reaches or successfully defines the base case it will recurse forever. This happens many ways, such as the function doesn't progress towards the base case, or the function is coded poorly and doesn't even contain a base case."
+    },
+    {
+     "question": 5,
+     "texte": "Iteration and recursion both use repetition and perform several simple operations and algorithms successively until they reach a certain limit. So both involve a termination test to find that limit and both slowly approach that termination limit. Both are based on a control statement as well. If coded poorly, both can continue on for forever until the compiler or the computer either locks up, shuts down or halts the operation."
+    }
+   ]
+  },
+  {
+   "copie": 17,
+   "etudiant": "Student 17",
+   "email": "scenario1.etudiant17@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "it generates a copy of the function's coding which eliminates calling the function"
+    },
+    {
+     "question": 2,
+     "texte": "Gives access to the caller data directly, also it allows for modifying the data."
+    },
+    {
+     "question": 3,
+     "texte": "it creates a set of candidate functions then a set of viable functions"
+    },
+    {
+     "question": 4,
+     "texte": "not creating a base case, or in the case where the base case will never be met."
+    },
+    {
+     "question": 5,
+     "texte": "both based on control statement, involve repetition, and involve a termination test within loops"
+    }
+   ]
+  },
+  {
+   "copie": 18,
+   "etudiant": "Student 18",
+   "email": "scenario1.etudiant18@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "not answered"
+    },
+    {
+     "question": 2,
+     "texte": "less overhead overall, and you modify the variable directly."
+    },
+    {
+     "question": 3,
+     "texte": "their function signature."
+    },
+    {
+     "question": 4,
+     "texte": "improper handling of cases such that not all possible values are able to be handled."
+    },
+    {
+     "question": 5,
+     "texte": "they are methods of repeating the same task."
+    }
+   ]
+  },
+  {
+   "copie": 19,
+   "etudiant": "Student 19",
+   "email": "scenario1.etudiant19@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "It generates a copy of the function's code by by inserting it in the program."
+    },
+    {
+     "question": 2,
+     "texte": "The original variable being referenced can be modified directly by the called function."
+    },
+    {
+     "question": 3,
+     "texte": "The number and type of its parameters."
+    },
+    {
+     "question": 4,
+     "texte": "There is no base case. The recursion step doesn't reduce the problem during each recursive call."
+    },
+    {
+     "question": 5,
+     "texte": "Both involve a termination test. They use a control statement and repition to solve the problem. They can also result in an infinite loop."
+    }
+   ]
+  },
+  {
+   "copie": 20,
+   "etudiant": "Student 20",
+   "email": "scenario1.etudiant20@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "tells the compiler to make a copy of function's code in place to avoid a function call. it typically ignores it, except for the smallest functions."
+    },
+    {
+     "question": 2,
+     "texte": "gives function ability to access and modify the caller's argument data directly"
+    },
+    {
+     "question": 3,
+     "texte": "by their function signature"
+    },
+    {
+     "question": 4,
+     "texte": "no base case, as in a single return that does not include calling the function again. a static value to end at."
+    },
+    {
+     "question": 5,
+     "texte": "based on a control statement, involve repetition, involve a termination test."
+    }
+   ]
+  },
+  {
+   "copie": 21,
+   "etudiant": "Student 21",
+   "email": "scenario1.etudiant21@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "The compiler can ignore the inline qualifier and typically does so for all but the smallest functions."
+    },
+    {
+     "question": 2,
+     "texte": "Gives the called function the ability to access and modify the caller's argument data directly."
+    },
+    {
+     "question": 3,
+     "texte": "They have the same name, just different parameters."
+    },
+    {
+     "question": 4,
+     "texte": "Either omitting the base case, or writing the recursion step incorrectly so the it does not reach the base case can cause infinite recursion."
+    },
+    {
+     "question": 5,
+     "texte": "Both are bases on a control statement. Both involve repetition. Both involve a termination test. Both gradually approach termination. Both can occur infinitely."
+    }
+   ]
+  },
+  {
+   "copie": 22,
+   "etudiant": "Student 22",
+   "email": "scenario1.etudiant22@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "Multiple copies of the function code are inserted into the program, making it bigger."
+    },
+    {
+     "question": 2,
+     "texte": "Less overhead than passed by value, especially when using large numbers."
+    },
+    {
+     "question": 3,
+     "texte": "They are differntiated by number, types and order of arguments in the function call."
+    },
+    {
+     "question": 4,
+     "texte": "omitting the base case or writing the recursive call so that it does not converge upon the base case."
+    },
+    {
+     "question": 5,
+     "texte": "both based on a control statement, both involve repitition, both involve a termination test, both gradually approach termination, both can potentially occur infinetly."
+    }
+   ]
+  },
+  {
+   "copie": 23,
+   "etudiant": "Student 23",
+   "email": "scenario1.etudiant23@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "compiler ignores inline qualifier"
+    },
+    {
+     "question": 2,
+     "texte": "large data items can be passed without copying the entire data point, reducing execution time and the amout of memory space needed"
+    },
+    {
+     "question": 3,
+     "texte": "it looks at the number, types, and order of arguments in the function call"
+    },
+    {
+     "question": 4,
+     "texte": "Either omitting the base case, or writing the recursion step incorrectly so that it does not converge on the base case"
+    },
+    {
+     "question": 5,
+     "texte": "they are both based on a control statement, both involve repetition, both involve a termination case, both graduatlly approach that termination case, and both can occur infinitely"
+    }
+   ]
+  },
+  {
+   "copie": 24,
+   "etudiant": "Student 24",
+   "email": "scenario1.etudiant24@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "It generates a copy of the function, if it is needed again."
+    },
+    {
+     "question": 2,
+     "texte": "The data can be modified directly instead of making a copy of the data. Improves execution time with large amounts of data."
+    },
+    {
+     "question": 3,
+     "texte": "The compiler differentiates overloaded functions by their signature."
+    },
+    {
+     "question": 4,
+     "texte": "Infinite recursion may occur if no base case is defined or if the call is not varied."
+    },
+    {
+     "question": 5,
+     "texte": "They both use repetition, a control or test to terminate, and both can infinitely repeat if not defined correctly."
+    }
+   ]
+  },
+  {
+   "copie": 25,
+   "etudiant": "Student 25",
+   "email": "scenario1.etudiant25@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "The complier includes copies of inline functions instead of making function calls, but usually only with very small functions."
+    },
+    {
+     "question": 2,
+     "texte": "Functions can directly modify arguments that are passed by reference."
+    },
+    {
+     "question": 3,
+     "texte": "By the number, types, and order of their arguments"
+    },
+    {
+     "question": 4,
+     "texte": "Not having a base case, or building a recursion process that doesn't converge on the base case."
+    },
+    {
+     "question": 5,
+     "texte": "Both are based on a control statement; both gradually approach termination ending with a termination test; both involve repetition, and can both repeat infinitely if their termination requirements are not met."
+    }
+   ]
+  },
+  {
+   "copie": 26,
+   "etudiant": "Student 26",
+   "email": "scenario1.etudiant26@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "Compiler generate a copy of the function's code in place (when appropriate) to avoid a function call"
+    },
+    {
+     "question": 2,
+     "texte": "It gives access and modify the caller's argument data directly. It eliminate the pass by value overhead of copying large amounts ofdata"
+    },
+    {
+     "question": 3,
+     "texte": "Compiler selects proper function to execute based on number, types and order of arguments in the function call."
+    },
+    {
+     "question": 4,
+     "texte": "Either omitting the base case, or writing the recursion step incorerectly"
+    },
+    {
+     "question": 5,
+     "texte": "both are based on a control statement, involve repetition and involve a termination test. both gradually approach termination, both can occur infinitely"
+    }
+   ]
+  },
+  {
+   "copie": 27,
+   "etudiant": "Student 27",
+   "email": "scenario1.etudiant27@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "instead of calling the function every time it is invoked, the compiler will replace the function call with a copy of the function body"
+    },
+    {
+     "question": 2,
+     "texte": "it takes less memory, thus it would make the program faster"
+    },
+    {
+     "question": 3,
+     "texte": "paremeters"
+    },
+    {
+     "question": 4,
+     "texte": "no base case or if the programmar does not define the base case as the simplest case and it never gets reached"
+    },
+    {
+     "question": 5,
+     "texte": "they are used to solve the same type of problems. they do a task over and over again until a cirtain conditional statement is reached (its called the base case in recursion)."
+    }
+   ]
+  },
+  {
+   "copie": 28,
+   "etudiant": "Student 28",
+   "email": "scenario1.etudiant28@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "Expands the function into the program"
+    },
+    {
+     "question": 2,
+     "texte": "You are able to modify the variable that is referenced directly."
+    },
+    {
+     "question": 3,
+     "texte": "By the number, and the types and order of the parameters."
+    },
+    {
+     "question": 4,
+     "texte": "No easily reached base case and no base case at all"
+    },
+    {
+     "question": 5,
+     "texte": "Based on control statement; involve repetition; involve a terminal test; both can occur infinitly"
+    }
+   ]
+  },
+  {
+   "copie": 29,
+   "etudiant": "Student 29",
+   "email": "scenario1.etudiant29@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "it generates a copy of the functions code in place to avoid a function call"
+    },
+    {
+     "question": 2,
+     "texte": "if you pass by reference, you can modify the value as opposed to passing by value where you cannot change the value"
+    },
+    {
+     "question": 3,
+     "texte": "by the number and type of arguments"
+    },
+    {
+     "question": 4,
+     "texte": "function is never allowed to reach the 'base case'"
+    },
+    {
+     "question": 5,
+     "texte": "repetition, termination test, eventually terminate, occur infinately"
+    }
+   ]
+  },
+  {
+   "copie": 30,
+   "etudiant": "Student 30",
+   "email": "scenario1.etudiant30@testguard.ai",
+   "reponses": [
+    {
+     "question": 1,
+     "texte": "the function call will be replaced by the code that was defined in the inline function"
+    },
+    {
+     "question": 2,
+     "texte": "only the memory address is sent to the function, so no copy of the object sent needs to be made. It makes the function run faster, and saves memory."
+    },
+    {
+     "question": 3,
+     "texte": "by their signature (return type, argument list)"
+    },
+    {
+     "question": 4,
+     "texte": "Infinite recursion typically occurs when a recursive function lacks a proper base case, or when the base case exists but can never be reached. Common causes include forgetting to define a terminating condition, writing a base case whose condition is incorrect, and failing to modify the arguments so that each recursive call moves closer to the base case (for example, calling the function again with the same value). In practice, this leads to unbounded call depth and, eventually, a stack overflow."
+    },
+    {
+     "question": 5,
+     "texte": "Iteration and recursion are both control structures that repeat a set of instructions until a specific condition is met. Each relies on a termination test: a loop-continuation condition for iteration and a base case for recursion. Both gradually approach that termination point, and both can run indefinitely if the condition is never satisfied. Moreover, any problem that can be solved recursively can also be solved iteratively, although the two approaches differ in readability and memory usage."
+    }
+   ]
+  }
+ ]
+}

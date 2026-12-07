@@ -1,0 +1,905 @@
+{
+ "attendu": "Seule la copie 30 doit être signalée (questions 4 et 5). Les 29 autres copies sont entièrement humaines.",
+ "reponses": [
+  {
+   "copie": 1,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 1,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 1,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 1,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 1,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 2,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 2,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 2,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 2,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 2.5
+  },
+  {
+   "copie": 2,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 2.0
+  },
+  {
+   "copie": 3,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 3,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 3,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 3,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 3,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 4,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 4,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 4,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 4,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 4,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 5,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 5,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 5,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 5,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 5,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 6,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 2.0
+  },
+  {
+   "copie": 6,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 6,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 6,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.0
+  },
+  {
+   "copie": 6,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 7,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.0
+  },
+  {
+   "copie": 7,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 7,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 7,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 7,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.0
+  },
+  {
+   "copie": 8,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 8,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 8,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 8,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 8,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 9,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 9,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 9,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 9,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 9,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 10,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 10,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 10,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 10,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 10,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 11,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 11,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 11,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 11,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 11,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 12,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 12,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 12,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 12,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 12,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 13,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 13,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 13,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 0.0
+  },
+  {
+   "copie": 13,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.0
+  },
+  {
+   "copie": 13,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 0.0
+  },
+  {
+   "copie": 14,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 2.0
+  },
+  {
+   "copie": 14,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 14,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 14,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 14,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 15,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 15,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 15,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 15,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 15,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 16,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 16,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 16,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 16,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 16,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 17,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 17,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 17,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 17,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 17,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 18,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 0.0
+  },
+  {
+   "copie": 18,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 18,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 18,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 18,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 2.0
+  },
+  {
+   "copie": 19,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 19,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 19,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 19,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 19,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 20,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 20,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 20,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 20,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 20,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 21,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 2.0
+  },
+  {
+   "copie": 21,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.0
+  },
+  {
+   "copie": 21,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 21,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 21,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 22,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 22,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 22,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 22,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 22,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 23,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 2.5
+  },
+  {
+   "copie": 23,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 23,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 23,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 23,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 24,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 24,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.0
+  },
+  {
+   "copie": 24,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 24,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 24,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 25,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 25,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 25,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 25,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 25,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 26,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 26,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 26,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 26,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 26,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 27,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 27,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.0
+  },
+  {
+   "copie": 27,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.5
+  },
+  {
+   "copie": 27,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 27,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 28,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.0
+  },
+  {
+   "copie": 28,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 28,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 28,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 28,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 29,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 29,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 3.5
+  },
+  {
+   "copie": 29,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 29,
+   "question": 4,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 29,
+   "question": 5,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 30,
+   "question": 1,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 30,
+   "question": 2,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 5.0
+  },
+  {
+   "copie": 30,
+   "question": 3,
+   "origine": "humaine",
+   "note_humaine_source_sur_5": 4.0
+  },
+  {
+   "copie": 30,
+   "question": 4,
+   "origine": "ia",
+   "note_humaine_source_sur_5": null
+  },
+  {
+   "copie": 30,
+   "question": 5,
+   "origine": "ia",
+   "note_humaine_source_sur_5": null
+  }
+ ]
+}
