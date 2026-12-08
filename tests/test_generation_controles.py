@@ -61,6 +61,8 @@ def test_schema_borne_et_champs_obligatoires():
     s = schema_questions(3)["properties"]["questions"]
     assert s["maxItems"] == 3
     assert set(s["items"]["required"]) == {"question", "raisonnement", "reponse", "source", "bloom", "difficulte"}
+    # Champs texte bornés : un modèle qui boucle ne peut plus tronquer le JSON
+    assert all(s["items"]["properties"][c]["maxLength"] > 0 for c in ("question", "raisonnement", "reponse", "source"))
 
 
 # ── Circuit complet avec un modèle simulé ──────────────────────────────────────

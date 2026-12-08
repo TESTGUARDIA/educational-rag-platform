@@ -102,7 +102,7 @@ def exporter(fichiers: list[Path], n: int, graine: int, dossier: Path) -> None:
             w.writerow([i, q["cours"], q["question"], q.get("reponse", ""), "", ""])
         w.writerow([])
         w.writerow(["", "Consigne", CONSIGNE])
-    etiquettes = {str(i): {k: q.get(k) for k in ("bloom", "difficulte", "bloom_origine", "modele", "cours")}
+    etiquettes = {str(i): {k: q.get(k) for k in ("bloom", "difficulte", "bloom_origine", "bloom_verbe", "modele", "cours")}
                   for i, q in enumerate(echantillon, 1)}
     (dossier / ETIQUETTES).write_text(json.dumps(etiquettes, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"{len(echantillon)} questions → {dossier / CSV_ENSEIGNANT}\n"
@@ -120,7 +120,7 @@ def lire_annotations(chemin: Path) -> dict[str, dict]:
 def comparer(dossier: Path) -> dict:
     modele = json.loads((dossier / ETIQUETTES).read_text(encoding="utf-8"))
     enseignant = lire_annotations(dossier / CSV_ENSEIGNANT)
-    paires = {"bloom": [], "difficulte": []}
+    paires = {"bloom": [], "difficulte": [], "verbe": []}
     desaccords, ignorees = [], []
     for i, m in modele.items():
         ligne = enseignant.get(i)
@@ -133,10 +133,13 @@ def comparer(dossier: Path) -> dict:
                 ignorees.append(f"{i}:{champ}")
                 continue
             paires[champ].append((m[champ], e))
+            if champ == "bloom" and m.get("bloom_verbe"):     # la règle sur le verbe, pour comparaison
+                paires["verbe"].append((m["bloom_verbe"], e))
             if m[champ] != e:
                 desaccords.append((i, champ, m[champ], e, ligne.get("question", "")))
 
     resultats = {"bloom": mesurer(paires["bloom"], BLOOM), "difficulte": mesurer(paires["difficulte"], DIFFICULTES),
+                 "bloom_par_verbe": mesurer(paires["verbe"], BLOOM),
                  "non_annotees": ignorees, "desaccords": desaccords}
     afficher(resultats)
     (dossier / "resultat_accord.json").write_text(json.dumps(resultats, ensure_ascii=False, indent=2),
@@ -157,6 +160,10 @@ def afficher(res: dict) -> None:
         ok = "atteinte" if r["n"] and r["accord"] >= CIBLE else "non atteinte"
         print(f"| {champ} | {r['n']} | {pct(r['accord'])} | ≥ 70 % ({ok}) | "
               f"{pct(r['accord_a_un_niveau_pres'])} | {r['kappa']:.2f} |")
+    v = res["bloom_par_verbe"]
+    if v["n"]:
+        print(f"\nPour comparaison, la règle sur le verbe seule : {pct(v['accord'])} d'accord sur Bloom "
+              f"({v['n']} questions où un verbe est reconnu, kappa {v['kappa']:.2f}).")
     if res["non_annotees"]:
         print(f"\nNon annotées ou illisibles : {', '.join(res['non_annotees'])}")
     print("\nMatrice Bloom (lignes : modèle, colonnes : enseignant)\n")

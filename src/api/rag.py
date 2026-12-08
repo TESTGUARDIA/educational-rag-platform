@@ -44,6 +44,10 @@ OLLAMA_TEMPERATURE = float(os.getenv("OLLAMA_TEMPERATURE", "0.2"))
 SEUIL_CITATION = 0.8
 MOTS_MIN_CITATION = 4        # une « source » de 2 mots se retrouve partout : pas une preuve
 SEUIL_DOUBLON = 0.85         # similarité de deux questions au-delà de laquelle on garde la 1re
+# Longueur maximale de chaque champ, imposée par la grammaire d'Ollama : un petit modèle qui
+# boucle (« g(f(x)) \n g(f(x)) \n … » jusqu'à num_predict) rend sinon un JSON tronqué après
+# plusieurs minutes. Coupé à cette longueur, le JSON reste valide.
+LONGUEUR_MAX = {"question": 500, "raisonnement": 1200, "reponse": 1200, "source": 800}
 
 
 # GEN-05 : taxonomie de Bloom révisée (Anderson et Krathwohl, 2001), du plus simple au plus exigeant
@@ -79,10 +83,15 @@ def _normaliser(valeur, permis: list[str]) -> str | None:
 
 
 def annoter_niveaux(q: dict) -> dict:
-    """GEN-05 : bloom et difficulte valides sur chaque question ; bloom_origine dit d'où vient le niveau."""
+    """
+    GEN-05 : bloom et difficulte valides sur chaque question ; bloom_origine dit d'où vient
+    le niveau. bloom_verbe garde l'avis de la règle sur le verbe, pour comparer les deux
+    méthodes à l'annotation d'un enseignant (scripts/accord_gen05.py).
+    """
     bloom = _normaliser(q.get("bloom"), BLOOM)
+    q["bloom_verbe"] = bloom_par_verbe(q.get("question", ""))
     q["bloom_origine"] = "modele" if bloom else "verbe"
-    q["bloom"] = bloom or bloom_par_verbe(q.get("question", "")) or "comprendre"
+    q["bloom"] = bloom or q["bloom_verbe"] or "comprendre"
     q["difficulte"] = _normaliser(q.get("difficulte"), DIFFICULTES) or "moyen"
     return q
 
@@ -94,10 +103,7 @@ def schema_questions(n: int) -> dict:
         "properties": {"questions": {"type": "array", "maxItems": n, "items": {
             "type": "object",
             "properties": {
-                "question": {"type": "string"},
-                "raisonnement": {"type": "string"},
-                "reponse": {"type": "string"},
-                "source": {"type": "string"},
+                **{champ: {"type": "string", "maxLength": taille} for champ, taille in LONGUEUR_MAX.items()},
                 "bloom": {"type": "string", "enum": BLOOM},
                 "difficulte": {"type": "string", "enum": DIFFICULTES},
             },
@@ -437,8 +443,8 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
     # GEN-05 : répartition des niveaux, et accord du modèle avec le verbe de la question
     rapport["bloom"] = {b: sum(q["bloom"] == b for q in questions) for b in BLOOM}
     rapport["difficulte"] = {d: sum(q["difficulte"] == d for q in questions) for d in DIFFICULTES}
-    comparables = [q for q in questions if q["bloom_origine"] == "modele" and bloom_par_verbe(q["question"])]
-    rapport["bloom_accord_verbe"] = (f"{sum(q['bloom'] == bloom_par_verbe(q['question']) for q in comparables)}"
+    comparables = [q for q in questions if q["bloom_origine"] == "modele" and q["bloom_verbe"]]
+    rapport["bloom_accord_verbe"] = (f"{sum(q['bloom'] == q['bloom_verbe'] for q in comparables)}"
                                      f"/{len(comparables)}")
     rapport["duree_modele_s"] = round(rapport["duree_modele_s"], 1)
     rapport["duree_s"] = round(time.monotonic() - debut, 1)

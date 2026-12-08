@@ -102,7 +102,8 @@ def test_accord_enseignant_de_bout_en_bout(tmp_path):
     niveaux = [("memoriser", "facile"), ("appliquer", "moyen"), ("analyser", "difficile"), ("evaluer", "moyen")]
     mesures = tmp_path / "mesures.json"
     mesures.write_text(json.dumps({"rapports": [{"fichier": "cours.pdf", "modele": "test", "questions": [
-        {"question": f"Q{i}", "reponse": f"R{i}", "bloom": b, "difficulte": d, "bloom_origine": "modele"}
+        {"question": f"Q{i}", "reponse": f"R{i}", "bloom": b, "difficulte": d, "bloom_origine": "modele",
+         "bloom_verbe": "memoriser"}
         for i, (b, d) in enumerate(niveaux)]}]}), encoding="utf-8")
     accord.exporter([mesures], n=4, graine=0, dossier=tmp_path)
 
@@ -127,6 +128,8 @@ def test_accord_enseignant_de_bout_en_bout(tmp_path):
     assert res["bloom"]["accord_a_un_niveau_pres"] == 1.0          # évaluer / créer : niveaux voisins
     assert res["difficulte"]["accord"] == 1.0 and res["difficulte"]["kappa"] == 1.0
     assert [d[1:4] for d in res["desaccords"]] == [("bloom", "evaluer", "creer")]
+    # La règle sur le verbe (toujours « memoriser » ici) ne s'accorde qu'avec la 1re annotation
+    assert res["bloom_par_verbe"]["n"] == 4 and res["bloom_par_verbe"]["accord"] == 0.25
 
 
 def test_kappa_hasard_et_accord_parfait():
