@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Date** | 30 novembre 2026 |
-| **Version revue** | `develop` au commit `ba54a3f` |
+| **Version revue** | `develop` au commit `ba54a3f`, recherche refaite le 8 décembre 2026 sur `a8485a5` (après les fusions J2) : mêmes fichiers, aucun nouveau résultat |
 | **Méthode** | Revue statique du code (recherche par motifs), puis classement manuel de chaque résultat |
 | **Reste à faire** | Revue du trafic réseau en lançant la plateforme (à faire par l'équipe, voir § 5) |
 
@@ -26,6 +26,8 @@ git grep -n -i -E 'openai|anthropic|gemini|generativelanguage|googleapis|hugging
 # Toutes les URL, puis les téléchargements de modèles
 git grep -n -i -E 'https?://' origin/develop
 git grep -n -E 'from_pretrained|SentenceTransformer\(|pipeline\(|snapshot_download|hf_hub' origin/develop
+# Télémétrie, traçage, e-mail et sockets (ajouté en relecture, 08/12) : aucun résultat dans le code
+git grep -n -i -E 'telemetry|posthog|sentry|langsmith|LANGCHAIN_TRACING|smtplib|socket' origin/develop
 ```
 
 Les motifs `cohere` (38 résultats) et `inference` sont des faux positifs : `use_coherence`,
@@ -47,7 +49,7 @@ Classement : **local** (machine ou réseau Docker de la plateforme) · **téléc
 | 7 | `Dockerfile.api` | `pip install torch` depuis `download.pytorch.org`, `spacy download` | Téléchargement, à la construction de l'image |
 | 8 | `.github/workflows/ci.yml` | Téléchargement de gitleaks | Téléchargement, en CI uniquement |
 | 9 | `src/web/index.html`, ligne 8 | **Google Fonts** (`fonts.googleapis.com`) : Montserrat et Bricolage Grotesque | **Externe, hors IA** : voir § 4 |
-| 10 | `.gitleaksignore` | Mention des anciennes clés Gemini (historique Git) | Pas un appel. Révocation des clés à confirmer (`docs/avancement.md`) |
+| 10 | `.gitleaksignore` | Mention des anciennes clés Gemini (historique Git) | Pas un appel. Clés révoquées, confirmé le 01/12/2026 ; **elles restent visibles dans l'historique Git public** (voir § 4) |
 
 Aucun appel à OpenAI, Anthropic, Gemini, Cohere, Mistral, Replicate ni à une API
 d'inférence hébergée n'a été trouvé dans le code.
@@ -65,12 +67,15 @@ d'inférence hébergée n'a été trouvé dans le code.
    n'est envoyé. Une fois le cache rempli, `transformers` peut encore contacter le Hub pour
    vérifier les versions. **Proposition** : définir `HF_HUB_OFFLINE=1` et
    `HF_HUB_DISABLE_TELEMETRY=1` dans l'image, une fois les modèles en cache.
-4. **Datasets 1 à 3** (`src/data/DatasetsClaude/`). D'après les `build_log.txt`, ils ont été
-   construits à partir de sources publiques : arXiv, Project Gutenberg, jeux de données Hugging
-   Face (MAGE, RAID…). Les scripts de construction des datasets 1 et 3 ne sont pas dans le
-   dépôt, et le nom du dossier laisse penser qu'une IA externe a pu servir à les produire.
-   C'est hors plateforme (ENF-01 vise la plateforme en fonctionnement), mais **à confirmer par
-   le pôle Données** pour la fiche descriptive des datasets.
+4. **Jeux de données** (`src/data/DatasetsClaude/`). Texte du pôle Données (relecture du
+   02/12) : les jeux 1 et 3 sont obsolètes et ne sont plus utilisés. Les jeux actuels (5, 6, 8
+   et 9) sont construits par des scripts à partir de corpus publics déjà existants et de
+   mémoires DUMAS : aucun texte n'a été produit en appelant une API d'IA externe. Le nom du
+   dossier ne correspond pas à une génération par une IA externe.
+5. **Anciennes clés Google** (n° 10). Elles ont été révoquées (confirmé le 01/12/2026) et ne
+   donnent plus accès à rien, mais elles **restent dans l'historique Git**, qui est public :
+   réécrire l'historique n'est pas prévu. Preuve de la révocation : capture de la console
+   Google à déposer dans l'espace partagé du projet (jamais dans Git).
 
 ## 5. Conclusion
 
@@ -83,4 +88,9 @@ ouvert).
 `docker compose up`, faire un parcours complet (dépôt, génération, copie, correction,
 détection), et relever les connexions sortantes du conteneur `api` et du navigateur (onglet
 Réseau des outils de développement). Résultat attendu : uniquement `localhost`,
-`host.docker.internal:11434`, et Hugging Face au premier démarrage.
+`host.docker.internal:11434`, Hugging Face au premier démarrage, et, tant que
+`fix/polices-locales` n'est pas fusionnée, `fonts.googleapis.com` et `fonts.gstatic.com`
+dans le navigateur (Google Fonts, point 1).
+
+Le pôle Cybersécurité refera cette revue sur `develop` après les fusions J2, avant l'audit du
+10/12.
