@@ -1,0 +1,8 @@
+{
+  "langue": "fr",
+  "noms_connus": ["Lucas Moreau", "Chloé Martin"],
+  "donnees_personnelles": [
+    {"type": "NOM", "valeur": "chloé martin"},
+    {"type": "NOM", "valeur": "Lucas"}
+  ]
+}
