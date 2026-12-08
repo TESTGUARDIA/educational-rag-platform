@@ -200,3 +200,31 @@ def test_theme_reste_sans_question_est_relance(monkeypatch):
     assert rapport["relances_theme"] == 1
     assert rapport["themes_couverts"] == "3/3"
     assert len(questions) == 3
+
+
+@avec_bertopic
+def test_relance_essaie_la_deuxieme_section_du_theme(monkeypatch):
+    """Le thème « intégrale » échoue dans sa section principale : la relance passe à la
+    section suivante où il est présent, et l'appel compte dans les appels (GEN-01)."""
+    monkeypatch.setattr(rag, "_sections_du_pdf", lambda b: cours())
+    monkeypatch.setattr(themes, "plonger", faux_plongeur)
+
+    class FauxLLM:
+        def invoke(self, messages):
+            prompt = messages[0].content
+            passage = prompt.split("Texte :\n", 1)[1]
+            if "# Intégration" in passage:          # section principale du thème : rien de citable
+                source = "phrase absente du cours mais assez longue"
+            else:                                   # sinon : la ligne qui parle du thème demandé
+                theme = "intégrale" if "- intégrale" in prompt else ""
+                lignes = [l for l in passage.split("\n") if l and not l.startswith("#")]
+                source = next((l for l in lignes if theme and theme in l.lower()), lignes[0])
+            return type("R", (), {"content": json.dumps({"questions": [{
+                "question": f"Que dit : {source[:30]} ?", "raisonnement": "", "reponse": "r",
+                "source": source, "bloom": "memoriser", "difficulte": "facile"}]})})()
+    monkeypatch.setattr(rag, "_llm", lambda demande, temperature=0.2: FauxLLM())
+
+    questions, rapport = rag.generer_questions_pdf(b"%PDF", "cours.pdf", 3)
+    assert rapport["relances_theme"] == 2
+    assert rapport["themes_couverts"] == "3/3"
+    assert rapport["json_valide_premier_coup"] <= rapport["sections_interrogees"]

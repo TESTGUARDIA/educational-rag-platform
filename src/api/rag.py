@@ -47,6 +47,7 @@ OLLAMA_TEMPERATURE = float(os.getenv("OLLAMA_TEMPERATURE", "0.2"))
 SEUIL_CITATION = 0.8
 MOTS_MIN_CITATION = 4        # une « source » de 2 mots se retrouve partout : pas une preuve
 SEUIL_DOUBLON = 0.85         # similarité de deux questions au-delà de laquelle on garde la 1re
+RELANCES_THEME = 2            # GEN-06 : sections essayées pour un thème resté sans question
 # Longueur maximale de chaque champ, imposée par la grammaire d'Ollama : un petit modèle qui
 # boucle (« g(f(x)) \n g(f(x)) \n … » jusqu'à num_predict) rend sinon un JSON tronqué après
 # plusieurs minutes. Coupé à cette longueur, le JSON reste valide.
@@ -532,17 +533,21 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
     questions = questions[:total]
 
     # GEN-06 : un thème resté sans question (questions écartées par les contrôles) est
-    # redemandé une fois, sur la section où il pèse le plus
+    # redemandé sur les sections où il pèse le plus, RELANCES_THEME au plus
     for th in themes:
         if any(q["_theme"] == th.id for q in questions):
             continue
-        s = max(th.sections, key=lambda s: (th.sections[s], -s))
-        rapport["relances_theme"] = rapport.get("relances_theme", 0) + 1
-        recues = _demander(2, _build_prompt(filename, 2, sections[s].page_content, langue,
-                                            [th.libelle()]), rapport)
-        nouvelles = [etiqueter(q, s) for q in _valider(recues or [], sections[s].page_content, rapport)]
-        nouvelle = next((q for q in nouvelles if q["_theme"] == th.id
-                         and len(_sans_doublons(questions + [q])[0]) == len(questions) + 1), None)
+        nouvelle = None
+        for s in sorted(th.sections, key=lambda s: (-th.sections[s], s))[:RELANCES_THEME]:
+            rapport["relances_theme"] = rapport.get("relances_theme", 0) + 1
+            rapport["sections_interrogees"] += 1      # un appel de plus, compté pour GEN-01
+            recues = _demander(2, _build_prompt(filename, 2, sections[s].page_content, langue,
+                                                [th.libelle()]), rapport)
+            nouvelles = [etiqueter(q, s) for q in _valider(recues or [], sections[s].page_content, rapport)]
+            nouvelle = next((q for q in nouvelles if q["_theme"] == th.id
+                             and len(_sans_doublons(questions + [q])[0]) == len(questions) + 1), None)
+            if nouvelle is not None:
+                break
         if nouvelle is None:
             continue
         if len(questions) >= total:
