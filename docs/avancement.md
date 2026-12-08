@@ -15,7 +15,7 @@ fusion de `develop` dans `main`.
 
 | Tâche | Statut | Remarque |
 |---|---|---|
-| Révoquer les clés Google vues dans `main` et la branche génération | 🟨 | À confirmer : 2 clés (`AIzaSyCV…`, `AIzaSyBO…`) restent dans l'historique public, ignorées par gitleaks via `.gitleaksignore` |
+| Révoquer les clés Google vues dans `main` et la branche génération | ✅ | Clés supprimées dans la console Google (confirmé par EGU le 01/12/2026). Elles restent dans l'historique public, ignorées par gitleaks via `.gitleaksignore` |
 | Renommer les branches en `feature/web-vanilla`, `feature/generation`, `feature/evaluation` | ✅ | Sauvegardes : tags `backup-*`, `archive/*` |
 | Créer `develop`, protéger `main`, taguer `archive/netlify-v0` | 🟨 | Protections de branche à activer (étape 7) |
 | Nettoyer le dépôt | ✅ | |
@@ -55,6 +55,7 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ |
 | ENF-02 : anonymisation (NER spaCy) avant stockage | ⬜ |
 | ENF-03 : mots de passe de démonstration, gitleaks vert | 🟨 PR `fix/mots-de-passe-demo` : comptes de démo seulement avec `DEMO_SEED=1` + `DEMO_PASSWORD` |
+| ENF-01 : revue « aucune API d'IA externe » | 🟨 PR `docs/revue-enf01` : revue statique conforme (`docs/revue-enf01.md`) ; revue du trafic réseau à faire |
 
 ## J3 — Modèles (18 décembre)
 
