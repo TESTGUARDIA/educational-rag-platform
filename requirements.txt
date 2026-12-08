@@ -12,8 +12,9 @@ httpx>=0.27            # TestClient des tests pytest
 langchain-core
 langchain-ollama
 langchain-text-splitters
-pymupdf>=1.24          # extraction structurée des cours PDF (ING-01 à ING-03)
+pymupdf>=1.24          # extraction structurée des cours PDF (ING-01 à ING-03), OCR (ING-04, avec Tesseract)
 python-dotenv
+spacy>=3.5             # ING-05 : lemmes ; modèles fr_core_news_md et en_core_web_sm (Dockerfile.api)
 
 # ── Pôle Évaluation : voir src/evaluation/projet-ia/requirements.txt ──────────
 # (PyTorch, transformers, spaCy : installés à part par Dockerfile.api, en version CPU)

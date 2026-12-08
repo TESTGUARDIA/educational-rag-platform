@@ -10,17 +10,28 @@ ING-03 : la structure est conservée en Markdown : titres (`#`, `##`, `###` d'ap
          leurs symboles Unicode ; pour les PDF dont la couche texte est illisible
          (Word, Cambria Math), voir l'extraction par vision du prototype
          (src/generation/problemes).
+ING-04 : une page sans texte mais avec une image (cours numérisé) est lue par OCR
+         (Tesseract, via PyMuPDF), en français et en anglais. Sans Tesseract, un PDF
+         entièrement numérisé est refusé à l'import avec un message clair, plutôt que de
+         donner un cours vide à la génération.
 """
 
+import logging
 import re
 import unicodedata
 from collections import Counter
+from functools import lru_cache
 
 import pymupdf
 
 TAILLE_MAX = 20 * 1024 * 1024
 PAGES_MAX = 300
 FICHIERS_MAX = 10
+OCR_LANGUES = "fra+eng"
+OCR_DPI = 300
+TEXTE_MIN_PAGE = 20          # caractères : en dessous, une page qui contient une image est numérisée
+
+logger = logging.getLogger(__name__)
 
 
 class PDFRefuse(ValueError):
@@ -44,7 +55,35 @@ def verifier_pdf(contenu: bytes, nom: str = "cours.pdf") -> int:
             raise PDFRefuse(f"{nom} : PDF sans page")
         if doc.page_count > PAGES_MAX:
             raise PDFRefuse(f"{nom} : {doc.page_count} pages (maximum {PAGES_MAX})")
+        # ING-04 : un cours entièrement numérisé ne peut être lu que par OCR
+        if not ocr_disponible() and all(page_numerisee(p) for p in doc):
+            raise PDFRefuse(f"{nom} : PDF numérisé (pages en image) ; la reconnaissance de "
+                            "caractères (OCR) n'est pas installée sur ce serveur")
         return doc.page_count
+
+
+# ── OCR des pages numérisées (ING-04) ────────────────────────────────────────
+@lru_cache(maxsize=1)
+def ocr_disponible() -> bool:
+    """Tesseract et ses langues sont-ils installés (image Docker : oui ; poste de dev : pas forcément) ?"""
+    try:
+        return bool(pymupdf.get_tessdata())
+    except Exception:
+        return False
+
+
+def page_numerisee(page) -> bool:
+    """Page sans couche texte utilisable mais avec au moins une image : un scan."""
+    return len(page.get_text("text").strip()) < TEXTE_MIN_PAGE and bool(page.get_images())
+
+
+def _dict_de_page(page) -> dict:
+    """Contenu structuré de la page : couche texte du PDF, ou texte reconnu par OCR pour un scan."""
+    if page_numerisee(page) and ocr_disponible():
+        logger.info("[ING-04] OCR de la page %d", page.number + 1)
+        ocr = page.get_textpage_ocr(language=OCR_LANGUES, dpi=OCR_DPI, full=True)
+        return page.get_text("dict", textpage=ocr, flags=pymupdf.TEXT_PRESERVE_WHITESPACE)
+    return page.get_text("dict", flags=pymupdf.TEXT_PRESERVE_WHITESPACE)
 
 
 # ── Nettoyage (ING-02) ───────────────────────────────────────────────────────
@@ -74,7 +113,7 @@ def _lignes_de_page(page) -> list[dict]:
     """Lignes d'une page avec leur taille de police dominante, leur graisse et leur position."""
     lignes = []
     hauteur = page.rect.height or 1
-    for bloc in page.get_text("dict", flags=pymupdf.TEXT_PRESERVE_WHITESPACE)["blocks"]:
+    for bloc in _dict_de_page(page)["blocks"]:
         for ligne in bloc.get("lines", []):
             spans = [s for s in ligne["spans"] if s["text"].strip()]
             if not spans:

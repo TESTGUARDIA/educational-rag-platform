@@ -14,7 +14,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/app/cache/huggingface
 
 # curl : healthcheck de docker-compose
+# tesseract (fra, eng) : OCR des cours numérisés (ING-04) ; PyMuPDF trouve ses langues seul
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
+        tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/*
 
 # 1) PyTorch en version CPU : image identique sur toute machine (ENF-10), sans les
