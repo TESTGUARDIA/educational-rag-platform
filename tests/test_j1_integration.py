@@ -21,6 +21,12 @@ def _creer_devoir(client, prof, titre="Devoir test"):
     return r.json()["id"]
 
 
+def _publier(client, prof, did):
+    """GEN-04 : le devoir est un brouillon tant que l'enseignant ne l'a pas publié."""
+    r = client.post(f"/devoirs/{did}/publier", headers=prof)
+    assert r.status_code == 200, r.text
+
+
 def _generer(client, prof, did, nb=3, **kw):
     return client.post(f"/devoirs/{did}/generer", headers=prof,
                        files={"fichier": ("cours.pdf", PDF, "application/pdf")},
@@ -39,6 +45,7 @@ def test_parcours_complet(client, prof, eleve, faux_modeles):
     assert [q["numero_ordre"] for q in corps["questions"]] == [1, 2, 3]
     assert corps["questions"][0]["reponse_attendue"] == "Réponse 1"
     assert faux_modeles["generer"] == [("cours.pdf", 3)]
+    _publier(client, prof, did)
 
     # 2. L'élève voit les questions et rend sa copie
     qs = client.get(f"/devoirs/{did}/questions", headers=eleve).json()
@@ -75,9 +82,11 @@ def test_stats_utilisent_le_seuil_du_modele(client, prof, eleve, faux_modeles):
     avant = client.get("/stats", headers=prof).json()["detected"]
     did = _creer_devoir(client, prof)
     _generer(client, prof, did, nb=1)
+    _publier(client, prof, did)
     qid = client.get(f"/devoirs/{did}/questions", headers=prof).json()[0]["id"]
-    client.post("/soumissions", json={"devoir_id": did, "reponses": [
+    r = client.post("/soumissions", json={"devoir_id": did, "reponses": [
         {"question_id": qid, "texte": "texte"}]}, headers=eleve)
+    assert r.status_code == 200, r.text
     # score 0.7 : au-dessus de 0.5 mais sous le seuil du modèle (0.798) -> non compté
     assert client.get("/stats", headers=prof).json()["detected"] == avant
 
@@ -146,6 +155,7 @@ def test_corriger_ignore_les_questions_sans_reponse_attendue(client, prof, eleve
         {"question": "Q1 ?", "reponse": "R1"}, {"question": "Q2 ?", "reponse": ""}])
     did = _creer_devoir(client, prof)
     _generer(client, prof, did)
+    _publier(client, prof, did)
     qs = client.get(f"/devoirs/{did}/questions", headers=prof).json()
     sid = client.post("/soumissions", headers=eleve, json={"devoir_id": did, "reponses": [
         {"question_id": qs[0]["id"], "texte": "R1"},

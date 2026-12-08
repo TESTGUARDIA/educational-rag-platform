@@ -276,12 +276,8 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px var(--grl)}
           <div id="genResult" style="margin-top:16px"></div>
         </div>
         <div class="card">
-          <div class="ct">Cours récents</div><div class="cs" style="margin-bottom:0">3 cours disponibles</div>
-          <div style="margin-top:13px">
-            <div class="ci"><div class="cico g"></div><div class="cinf"><div class="cn">Intégrales et primitives — Chap. 4</div><div class="cm">Mathématiques · Terminale A · 24 mars 2026</div></div><span class="badge bg">Éval. générée</span></div>
-            <div class="ci"><div class="cico b"></div><div class="cinf"><div class="cn">La mitose et la méiose</div><div class="cm">Sciences · Terminale B · 20 mars 2026</div></div><span class="badge bg">Éval. générée</span></div>
-            <div class="ci"><div class="cico o"></div><div class="cinf"><div class="cn">La mondialisation — Introduction</div><div class="cm">Histoire-Géo · Première A · 15 mars 2026</div></div><span class="badge by">En cours…</span></div>
-          </div>
+          <div class="ct">Mes évaluations</div><div class="cs" style="margin-bottom:0">Un brouillon reste invisible des élèves : relisez ses questions, puis publiez-le.</div>
+          <div id="mesDevoirs" style="margin-top:13px"></div>
         </div>
       </div>
 
@@ -751,7 +747,7 @@ async function doLogin(){
     var av=document.getElementById('hav');av.innerHTML=initials;av.className='av '+(T?'t':'s');
     document.querySelectorAll('.pg2').forEach(p=>p.classList.remove('active'));
     document.getElementById(T?'page-t-upload':'page-s-evals').classList.add('active');
-    if(T){renderSubs();renderMats();renderCls();renderEleves();}
+    if(T){renderSubs();renderMats();renderCls();renderEleves();loadMesDevoirs();}
     else{loadStudentEvals();loadStudentResults();}
     buildEmojis();
   }catch(e){err.textContent=e.detail||'Identifiants incorrects.';}
@@ -764,6 +760,7 @@ function go(id,btn){
   document.querySelectorAll(role==='teacher'?'#nav-t .ni':'#nav-s .ni').forEach(b=>b.classList.remove('at','as'));
   btn.classList.add(role==='teacher'?'at':'as');
   if(id==='t-sub')renderSubs();
+  if(id==='t-upload')loadMesDevoirs();
   if(id==='s-evals')loadStudentEvals();
   if(id==='s-results')loadStudentResults();
 }
@@ -819,16 +816,97 @@ async function genEval(){
     var dv=await apiFetch('POST','/devoirs',{titre:titre,description:'Classe cible : '+classe+' · généré depuis '+pdf.name});
     var fd=new FormData();fd.append('fichier',pdf);fd.append('nb_questions',String(nb));
     var res=await apiFetch('POST','/devoirs/'+dv.id+'/generer',fd);
-    out.innerHTML='<div class="ct" style="margin-bottom:8px">'+res.nb_generees+' question(s) générée(s) — devoir « '+esc(titre)+' »</div>'
-      +res.questions.map(function(q){
-        return '<div style="border:1px solid var(--bd);border-radius:8px;padding:11px;margin-bottom:8px;background:var(--bg)">'
-          +'<div style="font-size:13px;font-weight:600;margin-bottom:4px">Q'+q.numero_ordre+'. '+esc(q.enonce)+'</div>'
-          +'<div style="font-size:12px;color:var(--mu)">Réponse attendue : '+esc(q.reponse_attendue)+'</div></div>';
-      }).join('');
-    toast('Évaluation générée !');
+    await ouvrirRelecture(dv.id);
+    loadMesDevoirs();
+    toast(res.nb_generees+' question(s) générée(s) : relisez-les avant de publier');
   }catch(e){
     out.innerHTML='<div style="color:#1C1B22;font-size:13px">'+esc((e&&e.detail)||'Erreur lors de la génération')+'</div>';
   }finally{genRunning=false;}
+}
+
+/* ── GEN-04 : relire, modifier, supprimer, régénérer, puis publier ─────────── */
+var BLOOM=[['memoriser','Mémoriser'],['comprendre','Comprendre'],['appliquer','Appliquer'],['analyser','Analyser'],['evaluer','Évaluer'],['creer','Créer']];
+var DIFFICULTES=[['facile','Facile'],['moyen','Moyen'],['difficile','Difficile']];
+function options(liste,valeur){
+  return '<option value="">—</option>'+liste.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===valeur?' selected':'')+'>'+o[1]+'</option>';}).join('');
+}
+function libelle(liste,valeur){var o=liste.find(function(x){return x[0]===valeur;});return o?o[1]:'—';}
+async function loadMesDevoirs(){
+  var el=document.getElementById('mesDevoirs');if(!el)return;
+  try{
+    var devoirs=await apiFetch('GET','/devoirs');
+    if(!devoirs||!devoirs.length){el.innerHTML='<div style="font-size:13px;color:var(--mu)">Aucune évaluation pour l\'instant.</div>';return;}
+    el.innerHTML=devoirs.slice().reverse().map(function(d){
+      var nq=d.questions?d.questions.length:0, pub=!!d.publie;
+      return '<div class="ci"><div class="cinf"><div class="cn">'+esc(d.titre)+'</div><div class="cm">'+nq+' question'+(nq>1?'s':'')+'</div></div>'
+        +'<span class="badge '+(pub?'bg':'by')+'">'+(pub?'Publiée':'Brouillon')+'</span>'
+        +'<button class="btn bs s" style="margin-left:8px" onclick="ouvrirRelecture('+d.id+')">'+(pub?'Voir':'Relire')+'</button></div>';
+    }).join('');
+  }catch(e){el.innerHTML='<div style="font-size:13px;color:var(--mu)">'+esc((e&&e.detail)||'Liste indisponible')+'</div>';}
+}
+var relecture={id:null,publie:false,titre:''};
+async function ouvrirRelecture(did){
+  var out=document.getElementById('genResult');
+  var devoirs=await apiFetch('GET','/devoirs');
+  var d=(devoirs||[]).find(function(x){return x.id===did;});
+  if(!d){toast('Évaluation introuvable');return;}
+  relecture={id:did,publie:!!d.publie,titre:d.titre};
+  var qs=await apiFetch('GET','/devoirs/'+did+'/questions');
+  var ro=relecture.publie?' disabled':'';
+  var html='<div class="ct" style="margin-bottom:4px">'+esc(d.titre)+' <span class="badge '+(relecture.publie?'bg':'by')+'">'+(relecture.publie?'Publiée':'Brouillon')+'</span></div>'
+    +'<div class="cs" style="margin-bottom:10px">'+(relecture.publie
+      ?'Publiée : les élèves la voient, ses questions ne peuvent plus changer.'
+      :'Relisez chaque question : modifiez-la, régénérez-la ou supprimez-la, puis publiez.')+'</div>';
+  html+=qs.map(function(q){
+    var id=q.id;
+    return '<div id="qc-'+id+'" style="border:1px solid var(--bd);border-radius:8px;padding:11px;margin-bottom:8px;background:var(--bg)">'
+      +'<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><strong style="font-size:13px">Q'+q.numero_ordre+'</strong>'
+      +'<span class="badge bb">'+libelle(BLOOM,q.bloom)+'</span><span class="badge bgr">'+libelle(DIFFICULTES,q.difficulte)+'</span></div>'
+      +'<div class="fg"><label for="qe-'+id+'">Question</label><textarea id="qe-'+id+'" style="min-height:54px"'+ro+'>'+esc(q.enonce)+'</textarea></div>'
+      +'<div class="fg"><label for="qr-'+id+'">Réponse attendue</label><textarea id="qr-'+id+'" style="min-height:54px"'+ro+'>'+esc(q.reponse_attendue)+'</textarea></div>'
+      +(q.source?'<div style="font-size:12px;color:var(--mu);margin-bottom:8px">Source dans le cours : « '+esc(q.source)+' »</div>':'')
+      +'<div class="fr" style="gap:8px">'
+      +'<div class="fg" style="margin:0"><label for="qb-'+id+'">Niveau de Bloom</label><select id="qb-'+id+'"'+ro+'>'+options(BLOOM,q.bloom)+'</select></div>'
+      +'<div class="fg" style="margin:0"><label for="qd-'+id+'">Difficulté</label><select id="qd-'+id+'"'+ro+'>'+options(DIFFICULTES,q.difficulte)+'</select></div>'
+      +'<div class="fg" style="margin:0;max-width:90px"><label for="qp-'+id+'">Points</label><input type="number" id="qp-'+id+'" min="0.5" max="20" step="0.5" value="'+esc(q.points_attribues)+'"'+ro+'></div></div>'
+      +(relecture.publie?'':'<div style="display:flex;gap:8px;margin-top:10px">'
+        +'<button class="btn bp s" onclick="enregistrerQuestion('+id+')">Enregistrer</button>'
+        +'<button class="btn bs s" onclick="regenererQuestion('+id+',this)">Régénérer</button>'
+        +'<button class="btn bs s" onclick="supprimerQuestion('+id+')">Supprimer</button></div>')
+      +'</div>';
+  }).join('');
+  if(!qs.length)html+='<div style="font-size:13px;color:var(--mu);margin-bottom:8px">Aucune question.</div>';
+  if(!relecture.publie)html+='<button class="btn bp" style="margin-top:6px" onclick="publierDevoir()"'+(qs.length?'':' disabled')+'>Publier l\'évaluation</button>';
+  out.innerHTML=html;
+  out.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function enregistrerQuestion(id){
+  var corps={enonce:document.getElementById('qe-'+id).value,reponse_attendue:document.getElementById('qr-'+id).value,
+    points_attribues:parseFloat(document.getElementById('qp-'+id).value)};
+  var b=document.getElementById('qb-'+id).value, d=document.getElementById('qd-'+id).value;
+  if(b)corps.bloom=b; if(d)corps.difficulte=d;
+  try{await apiFetch('PATCH','/devoirs/'+relecture.id+'/questions/'+id,corps);toast('Question enregistrée');await ouvrirRelecture(relecture.id);}
+  catch(e){toast(messageErreur(e,'Enregistrement impossible'));}
+}
+async function supprimerQuestion(id){
+  if(!confirm('Supprimer cette question ?'))return;
+  try{await apiFetch('DELETE','/devoirs/'+relecture.id+'/questions/'+id);toast('Question supprimée');await ouvrirRelecture(relecture.id);loadMesDevoirs();}
+  catch(e){toast(messageErreur(e,'Suppression impossible'));}
+}
+async function regenererQuestion(id,btn){
+  btn.disabled=true;btn.textContent='Régénération…';
+  try{await apiFetch('POST','/devoirs/'+relecture.id+'/questions/'+id+'/regenerer');toast('Nouvelle question générée');await ouvrirRelecture(relecture.id);}
+  catch(e){toast(messageErreur(e,'Régénération impossible'));btn.disabled=false;btn.textContent='Régénérer';}
+}
+async function publierDevoir(){
+  if(!confirm('Publier « '+relecture.titre+' » ? Les élèves la verront et ses questions ne pourront plus changer.'))return;
+  try{await apiFetch('POST','/devoirs/'+relecture.id+'/publier');toast('Évaluation publiée');await ouvrirRelecture(relecture.id);loadMesDevoirs();}
+  catch(e){toast(messageErreur(e,'Publication impossible'));}
+}
+function messageErreur(e,defaut){
+  var d=e&&e.detail;
+  if(Array.isArray(d))return defaut+' : champ invalide';      // 422 de FastAPI : liste d'erreurs
+  return d||defaut;
 }
 
 /* Badge de détection IA : couleur selon le seuil appris par le modèle, pas un seuil fixe */

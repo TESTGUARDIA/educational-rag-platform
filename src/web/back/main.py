@@ -1,7 +1,8 @@
 from fastapi import FastAPI, Depends, HTTPException, status, UploadFile, File, Form, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from typing import Literal
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 import sqlite3, json, datetime, logging, os, shutil, uuid
@@ -157,7 +158,10 @@ def init_db():
                                   # Génération : citation du cours (GEN-02), niveaux (GEN-05)
                                   ("Question", "source", "TEXT"),
                                   ("Question", "bloom", "TEXT"),
-                                  ("Question", "difficulte", "TEXT")):
+                                  ("Question", "difficulte", "TEXT"),
+                                  # GEN-04 : un devoir publié est visible des étudiants ;
+                                  # les devoirs d'avant la migration le restent
+                                  ("Devoir", "publie", "INTEGER NOT NULL DEFAULT 1")):
         colonnes = [r[1] for r in c.execute(f"PRAGMA table_info({table})")]
         if colonne not in colonnes:
             c.execute(f"ALTER TABLE {table} ADD COLUMN {colonne} {type_}")
@@ -286,6 +290,14 @@ class DevoirIn(BaseModel):
     description: str = ""
     date_limite: str = ""
 
+class QuestionModif(BaseModel):
+    """GEN-04 : champs modifiables d'une question en brouillon (seuls ceux envoyés changent)."""
+    enonce: str | None = Field(None, min_length=1, max_length=2000)
+    reponse_attendue: str | None = Field(None, max_length=4000)
+    points_attribues: float | None = Field(None, gt=0, le=20)
+    bloom: Literal["memoriser", "comprendre", "appliquer", "analyser", "evaluer", "creer"] | None = None
+    difficulte: Literal["facile", "moyen", "difficile"] | None = None
+
 class ReponseIn(BaseModel):
     question_id: int
     texte: str
@@ -339,6 +351,8 @@ def me(u=Depends(current_user)):
 def list_devoirs(u=Depends(current_user), db=Depends(get_db)):
     if u["role"] == "teacher":
         rows = db.execute("SELECT * FROM Devoir WHERE cree_par_id=?", (u["id"],)).fetchall()
+    elif u["role"] == "student":       # GEN-04 : un brouillon n'est pas visible
+        rows = db.execute("SELECT * FROM Devoir WHERE publie=1").fetchall()
     else:
         rows = db.execute("SELECT * FROM Devoir").fetchall()
     result = []
@@ -360,15 +374,104 @@ def _question_visible(q, u) -> dict:
 @app.post("/devoirs")
 def create_devoir(body: DevoirIn, u=Depends(enseignant), db=Depends(get_db)):
     c = db.cursor()
-    c.execute("INSERT INTO Devoir(titre,description,date_limite,cree_par_id) VALUES(?,?,?,?)",
+    # GEN-04 : créé en brouillon ; l'enseignant relit les questions puis publie
+    c.execute("INSERT INTO Devoir(titre,description,date_limite,cree_par_id,publie) VALUES(?,?,?,?,0)",
               (body.titre, body.description, body.date_limite, u["id"]))
     db.commit()
-    return {"id": c.lastrowid, "message": "Devoir créé"}
+    return {"id": c.lastrowid, "publie": False, "message": "Devoir créé (brouillon)"}
 
 @app.get("/devoirs/{did}/questions")
 def get_questions(did: int, db=Depends(get_db), u=Depends(current_user)):
+    if u["role"] == "student" and not db.execute(
+            "SELECT 1 FROM Devoir WHERE id=? AND publie=1", (did,)).fetchone():
+        raise HTTPException(404, "Devoir introuvable")
     return [_question_visible(r, u) for r in db.execute(
         "SELECT * FROM Question WHERE devoir_id=? ORDER BY numero_ordre", (did,)).fetchall()]
+
+# ─── GEN-04 : relecture avant publication ───────────────────────────────────────
+def _devoir_de_l_enseignant(db, did: int, u: dict):
+    devoir = db.execute("SELECT * FROM Devoir WHERE id=?", (did,)).fetchone()
+    if not devoir or devoir["cree_par_id"] != u["id"]:
+        raise HTTPException(404, "Devoir introuvable ou accès refusé")
+    return devoir
+
+def _brouillon(db, did: int, u: dict):
+    """Le devoir de cet enseignant, s'il n'est pas encore publié (409 sinon)."""
+    devoir = _devoir_de_l_enseignant(db, did, u)
+    if devoir["publie"]:
+        raise HTTPException(409, "Devoir déjà publié : ses questions ne peuvent plus changer")
+    return devoir
+
+def _question_du_devoir(db, did: int, qid: int):
+    q = db.execute("SELECT * FROM Question WHERE id=? AND devoir_id=?", (qid, did)).fetchone()
+    if not q:
+        raise HTTPException(404, "Question introuvable dans ce devoir")
+    return q
+
+def _pdf_du_devoir(db, devoir, u: dict) -> tuple[bytes, str]:
+    """Le cours d'où les questions ont été générées (pour en régénérer une)."""
+    doc = db.execute("SELECT * FROM Document WHERE id=? AND uploade_par_id=?",
+                     (devoir["document_pdf_source"], u["id"])).fetchone()
+    if not doc or not os.path.exists(doc["chemin_stockage"]):
+        raise HTTPException(409, "Le cours de ce devoir n'est plus disponible : régénération impossible")
+    with open(doc["chemin_stockage"], "rb") as f:
+        return f.read(), doc["nom_original"]
+
+@app.patch("/devoirs/{did}/questions/{qid}")
+def modifier_question(did: int, qid: int, body: QuestionModif, u=Depends(enseignant), db=Depends(get_db)):
+    _brouillon(db, did, u)
+    _question_du_devoir(db, did, qid)
+    champs = body.model_dump(exclude_unset=True, exclude_none=True)
+    if "enonce" in champs:
+        champs["enonce"] = champs["enonce"].strip()
+        if not champs["enonce"]:
+            raise HTTPException(422, "L'énoncé ne peut pas être vide")
+    if champs:
+        db.execute(f"UPDATE Question SET {', '.join(f'{k}=?' for k in champs)} WHERE id=?",
+                   (*champs.values(), qid))
+        db.commit()
+    return dict(_question_du_devoir(db, did, qid))
+
+@app.delete("/devoirs/{did}/questions/{qid}")
+def supprimer_question(did: int, qid: int, u=Depends(enseignant), db=Depends(get_db)):
+    _brouillon(db, did, u)
+    _question_du_devoir(db, did, qid)
+    db.execute("DELETE FROM Question WHERE id=?", (qid,))
+    # Numéros 1, 2, 3… sans trou
+    for i, (autre,) in enumerate(db.execute(
+            "SELECT id FROM Question WHERE devoir_id=? ORDER BY numero_ordre", (did,)).fetchall(), 1):
+        db.execute("UPDATE Question SET numero_ordre=? WHERE id=?", (i, autre))
+    db.commit()
+    return {"supprimee": qid}
+
+@app.post("/devoirs/{did}/questions/{qid}/regenerer")
+def regenerer_question(did: int, qid: int, u=Depends(enseignant), db=Depends(get_db)):
+    """Remplace la question par une nouvelle, sur la même partie du cours (synchrone, comme /generer)."""
+    devoir = _brouillon(db, did, u)
+    ancienne = _question_du_devoir(db, did, qid)
+    contenu, nom = _pdf_du_devoir(db, devoir, u)
+    a_eviter = [r[0] for r in db.execute("SELECT enonce FROM Question WHERE devoir_id=?", (did,))]
+    try:
+        q = services.regenerer_question(contenu, nom, ancienne["source"], a_eviter)
+    except Exception as e:
+        log.exception("Régénération impossible (devoir %s, question %s)", did, qid)
+        raise HTTPException(502, f"Régénération impossible : {type(e).__name__} : {e}")
+    if not q:
+        raise HTTPException(502, "Le modèle n'a pas produit de nouvelle question valable — réessayez.")
+    db.execute("""UPDATE Question SET enonce=?, reponse_attendue=?, source=?, bloom=?, difficulte=?
+                  WHERE id=?""",
+               (q["question"], q["reponse"], q.get("source"), q.get("bloom"), q.get("difficulte"), qid))
+    db.commit()
+    return dict(_question_du_devoir(db, did, qid))
+
+@app.post("/devoirs/{did}/publier")
+def publier_devoir(did: int, u=Depends(enseignant), db=Depends(get_db)):
+    _brouillon(db, did, u)
+    if not db.execute("SELECT 1 FROM Question WHERE devoir_id=?", (did,)).fetchone():
+        raise HTTPException(400, "Un devoir sans question ne peut pas être publié")
+    db.execute("UPDATE Devoir SET publie=1 WHERE id=?", (did,))
+    db.commit()
+    return {"id": did, "publie": True}
 
 def _enregistrer_pdf(db, nom: str, contenu: bytes, uid: int) -> int:
     """Écrit le PDF dans UPLOADS_DIR et l'enregistre dans Document. Retourne son id."""
@@ -395,9 +498,7 @@ def generer_devoir(
     Les questions sont ajoutées à la suite de celles du devoir.
     Route synchrone : la génération (Ollama) prend de quelques secondes à quelques minutes.
     """
-    devoir = db.execute("SELECT * FROM Devoir WHERE id=?", (did,)).fetchone()
-    if not devoir or devoir["cree_par_id"] != u["id"]:
-        raise HTTPException(404, "Devoir introuvable ou accès refusé")
+    _brouillon(db, did, u)                       # GEN-04 : pas de nouvelles questions une fois publié
     if not 1 <= nb_questions <= NB_QUESTIONS_MAX:
         raise HTTPException(400, f"nb_questions doit être entre 1 et {NB_QUESTIONS_MAX}")
 
@@ -499,8 +600,8 @@ def _analyser_en_arriere_plan(sid: int) -> None:
 @app.post("/soumissions")
 def submit(body: SoumissionIn, taches: BackgroundTasks,
            u=Depends(etudiant), db=Depends(get_db)):
-    if not db.execute("SELECT id FROM Devoir WHERE id=?", (body.devoir_id,)).fetchone():
-        raise HTTPException(404, "Devoir introuvable")
+    if not db.execute("SELECT id FROM Devoir WHERE id=? AND publie=1", (body.devoir_id,)).fetchone():
+        raise HTTPException(404, "Devoir introuvable")       # un brouillon n'existe pas pour l'étudiant
     c = db.cursor()
     c.execute("INSERT INTO Soumission(devoir_id,etudiant_id,statut_global) VALUES(?,?,?)",
               (body.devoir_id, u["id"], "soumis"))

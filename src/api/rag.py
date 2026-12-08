@@ -14,6 +14,7 @@ import os
 import re
 import json
 import logging
+import random
 import time
 import unicodedata
 from difflib import SequenceMatcher
@@ -389,6 +390,35 @@ def _demander(demande: int, prompt: str, rapport: dict,
     return None
 
 
+def _nouveau_rapport(filename: str, demandees: int, sections: int) -> dict:
+    return {"fichier": filename, "modele": OLLAMA_MODEL, "demandees": demandees,
+            "sections": sections, "sections_interrogees": 0,
+            "json_valide_premier_coup": 0, "json_invalide_apres_relance": 0,
+            "questions_recues": 0, "ecartees_sans_reponse": 0,
+            "ecartees_source_introuvable": 0, "ecartees_doublon": 0,
+            "sources_exactes": 0, "sources_approchees": 0,
+            "duree_modele_s": 0.0, "exemples_ecartes": []}
+
+
+def _valider(recues: list[dict], texte: str, rapport: dict) -> list[dict]:
+    """Contrôles GEN-01 / GEN-02 / GEN-05 des questions reçues pour une section de `texte`."""
+    rapport["questions_recues"] += len(recues)
+    valides = []
+    for q in _fix_model_questions(recues):
+        if not str(q.get("reponse") or "").strip():
+            rapport["ecartees_sans_reponse"] += 1
+            continue
+        verdict = verifier_source(str(q.get("source") or ""), texte)
+        if verdict is None:
+            rapport["ecartees_source_introuvable"] += 1
+            if len(rapport["exemples_ecartes"]) < 10:   # pour juger le contrôle à la main
+                rapport["exemples_ecartes"].append({"question": q.get("question"), "source": q.get("source")})
+            continue
+        q["source_verifiee"] = verdict
+        valides.append(annoter_niveaux(q))
+    return valides
+
+
 def generer_questions_pdf(file_bytes: bytes, filename: str,
                           nb_questions: int | None = None) -> tuple[list[dict], dict]:
     """
@@ -401,13 +431,7 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
     total = nb_questions if nb_questions and nb_questions > 0 else NUM_QUESTIONS
     debut = time.monotonic()
     sections = _sections_du_pdf(file_bytes)
-    rapport = {"fichier": filename, "modele": OLLAMA_MODEL, "demandees": total,
-               "sections": len(sections), "sections_interrogees": 0,
-               "json_valide_premier_coup": 0, "json_invalide_apres_relance": 0,
-               "questions_recues": 0, "ecartees_sans_reponse": 0,
-               "ecartees_source_introuvable": 0, "ecartees_doublon": 0,
-               "sources_exactes": 0, "sources_approchees": 0,
-               "duree_modele_s": 0.0, "exemples_ecartes": []}
+    rapport = _nouveau_rapport(filename, total, len(sections))
 
     candidates_par_section = []
     for section, n in zip(sections, _distribute_questions(sections, total)):
@@ -419,22 +443,7 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
         recues = _demander(demande, _build_prompt(filename, demande, section.page_content), rapport)
         if recues is None:
             continue
-        rapport["questions_recues"] += len(recues)
-        valides = []
-        for q in _fix_model_questions(recues):
-            if not str(q.get("reponse") or "").strip():
-                rapport["ecartees_sans_reponse"] += 1
-                continue
-            verdict = verifier_source(str(q.get("source") or ""), section.page_content)
-            if verdict is None:
-                rapport["ecartees_source_introuvable"] += 1
-                if len(rapport["exemples_ecartes"]) < 10:   # pour juger le contrôle à la main
-                    rapport["exemples_ecartes"].append(
-                        {"question": q.get("question"), "source": q.get("source")})
-                continue
-            q["source_verifiee"] = verdict
-            valides.append(annoter_niveaux(q))
-        candidates_par_section.append((valides, n))
+        candidates_par_section.append((_valider(recues, section.page_content, rapport), n))
 
     # Doublons sur l'ensemble du test, puis n questions au plus par section
     toutes, rapport["ecartees_doublon"] = _sans_doublons(
@@ -464,3 +473,48 @@ def ingest_and_generate_questions(file_bytes: bytes, filename: str,
                                   nb_questions: int | None = None) -> list[dict]:
     """Questions générées depuis un PDF (interface utilisée par le backend web)."""
     return generer_questions_pdf(file_bytes, filename, nb_questions)[0]
+
+
+# Plus de hasard qu'à la génération : l'enseignant attend une question différente
+TEMPERATURE_REGENERATION = max(OLLAMA_TEMPERATURE, 0.6)
+
+
+def regenerer_question(file_bytes: bytes, filename: str, source: str | None = None,
+                       a_eviter: list[str] = ()) -> tuple[dict | None, dict]:
+    """
+    GEN-04 : une question pour remplacer celle que l'enseignant rejette, et le rapport.
+
+    Elle porte sur la même partie du cours (la section qui contient l'ancienne source),
+    à défaut sur une section tirée au hasard, passe les mêmes contrôles qu'à la
+    génération, et ne reprend aucune des questions du test (`a_eviter`). Deux essais ;
+    None si aucun ne donne de question valable.
+    """
+    debut = time.monotonic()
+    sections = _sections_du_pdf(file_bytes)
+    rapport = _nouveau_rapport(filename, 1, len(sections))
+    deja = [{"question": e} for e in a_eviter if e]
+    liste = "\n".join(f"- {e}" for e in a_eviter if e)
+    consigne = (f"\nQuestions déjà posées dans ce test : n'en reprends aucune, même reformulée.\n{liste}\n"
+                if liste else "")
+    meme_partie = [s for s in sections if source and verifier_source(source, s.page_content)][:1]
+    autres = [s for s in sections if s not in meme_partie]
+    essais = meme_partie + random.sample(autres, min(2, len(autres)))
+    trouvee = None
+    for section in essais[:2]:
+        rapport["sections_interrogees"] += 1
+        prompt = _build_prompt(filename, 2, section.page_content).replace(
+            "\nTexte :\n", f"{consigne}\nTexte :\n", 1)
+        recues = _demander(2, prompt, rapport, TEMPERATURE_REGENERATION)
+        valides = _valider(recues or [], section.page_content, rapport)
+        gardees, doublons = _sans_doublons(deja + valides)
+        rapport["ecartees_doublon"] += doublons
+        nouvelles = [q for q in gardees if any(q is v for v in valides)]
+        if nouvelles:
+            trouvee = nouvelles[0]
+            break
+    rapport["obtenues"] = int(trouvee is not None)
+    rapport["sources_exactes"] = int(bool(trouvee) and trouvee["source_verifiee"] == "exacte")
+    rapport["duree_modele_s"] = round(rapport["duree_modele_s"], 1)
+    rapport["duree_s"] = round(time.monotonic() - debut, 1)
+    logger.info("[GEN-04] %s", json.dumps(rapport, ensure_ascii=False))
+    return trouvee, rapport
