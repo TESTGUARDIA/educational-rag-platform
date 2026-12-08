@@ -10,7 +10,7 @@ ajouter leur propre section dans ce fichier.
   général), 6 (français, général). **Les jeux 1 et 3 sont obsolètes** : ne plus les citer.
 - **Aucun jeu de données ni aucune copie d'étudiant dans Git**, même anonymisée : le dépôt est
   public, la licence DUMAS interdit la redistribution des jeux 7 et 9, et le registre RGPD
-  (traitement T3) l'exclut.
+  (`docs/registre-rgpd.md` : traitement T6 pour les jeux publics, T3 pour les copies) l'exclut.
 - **Chaque texte passe par `prepare()`** (`src/data/normalisation/`, français ou anglais) avant l'entraînement
   et avant chaque prédiction. Utiliser la colonne `split` telle quelle (découpage par groupe).
 - **Le texte d'IA retouché par un étudiant n'est couvert par aucun jeu** : voir la section

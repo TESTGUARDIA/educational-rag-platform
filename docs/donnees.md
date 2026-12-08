@@ -11,7 +11,8 @@ dépôt, et transmis sur demande. Deux raisons :
 
 - leur taille (jusqu'à 2 Go par jeu) ;
 - la licence des mémoires DUMAS (autorisation HAL : usage de recherche autorisé,
-  redistribution interdite) et le registre RGPD (traitement T3 : « jamais dans Git »).
+  redistribution interdite) et le [registre RGPD](registre-rgpd.md) (traitement T6 pour les
+  jeux publics, T3 pour les copies réelles : « jamais dans Git »).
 
 Ne jamais ajouter au dépôt un fichier de textes (`.jsonl`, `.csv`, `.parquet`) issu des
 jeux 7 et 9, ni une copie d'étudiant, même anonymisée.
