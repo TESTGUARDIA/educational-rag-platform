@@ -210,7 +210,17 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px var(--grl)}
 .pb.pt,.pb.ps{font-size:13px;font-weight:400;color:var(--tx);letter-spacing:0;margin:0;font-family:'Montserrat',sans-serif}
 .pb .pl{font-size:15px;font-weight:700;margin-bottom:4px}
 .pb .pd{font-size:12px;font-weight:400;color:var(--mu)}
+/* GEN-03 : formules. Les intitulés en capitales ne doivent pas changer la casse d'une formule. */
+.katex{text-transform:none;letter-spacing:normal;font-size:1.1em}
+.katex-display{margin:.4em 0;overflow-x:auto;overflow-y:hidden}
+.apercu{font-size:13px;line-height:1.7;padding:6px 9px;margin-top:-4px;margin-bottom:8px;border-left:3px solid var(--bd);color:var(--tx)}
+.apercu.err{border-left-color:#D83A2E}
+.apercu-msg{font-size:12px;color:#D83A2E;margin-top:2px}
 </style>
+<!-- GEN-03 : KaTeX 0.16.47 (licence MIT), embarqué pour fonctionner sans accès Internet -->
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script defer src="vendor/katex/katex.min.js"></script>
+<script defer src="vendor/katex/contrib/auto-render.min.js"></script>
 </head>
 <body>
 <div id="ls">
@@ -792,6 +802,31 @@ function changeAv(input,w){
 
 var selectedFiles=[];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+/* GEN-03 : rend les formules LaTeX d'un bloc déjà échappé par esc().
+   Délimiteurs : $$…$$ et \[…\] (bloc), $…$ et \(…\) (en ligne). Une formule invalide
+   s'affiche en rouge avec son code au lieu de casser la page (throwOnError: false). */
+var DELIM_FORMULES=[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},
+  {left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}];
+function formules(el,surErreur){
+  if(!el||typeof renderMathInElement!=='function')return;
+  try{renderMathInElement(el,{delimiters:DELIM_FORMULES,throwOnError:false,strict:'ignore',
+    ignoredTags:['script','noscript','style','textarea','pre','code','option','select','input'],
+    // une formule que KaTeX refuse reste en code brut : on le signale à l'appelant
+    errorCallback:function(msg,err){if(surErreur)surErreur(err);}});}catch(_){}
+}
+function aFormule(t){return /\$|\\\(|\\\[/.test(t||'');}
+/* Aperçu rendu sous un champ de relecture, seulement s'il contient une formule.
+   Une formule invalide est signalée pour que l'enseignant la corrige avant de publier. */
+function apercu(champ){
+  var el=document.getElementById('ap-'+champ.id);if(!el)return;
+  if(!aFormule(champ.value)){el.style.display='none';el.innerHTML='';return;}
+  var invalide=false;
+  el.style.display='';el.innerHTML=esc(champ.value);
+  formules(el,function(){invalide=true;});
+  if(!invalide&&/\$/.test(el.textContent))invalide=true;   // « $ » resté seul : non fermé
+  el.classList.toggle('err',invalide);
+  if(invalide)el.insertAdjacentHTML('beforeend','<div class="apercu-msg">Formule non rendue : vérifiez le code LaTeX (accolades, « $ » de fermeture).</div>');
+}
 function showFiles(input){
   selectedFiles=Array.from(input.files);
   document.getElementById('flist').innerHTML=selectedFiles.map(function(f){
@@ -862,9 +897,11 @@ async function ouvrirRelecture(did){
     return '<div id="qc-'+id+'" style="border:1px solid var(--bd);border-radius:8px;padding:11px;margin-bottom:8px;background:var(--bg)">'
       +'<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><strong style="font-size:13px">Q'+q.numero_ordre+'</strong>'
       +'<span class="badge bb">'+libelle(BLOOM,q.bloom)+'</span><span class="badge bgr">'+libelle(DIFFICULTES,q.difficulte)+'</span></div>'
-      +'<div class="fg"><label for="qe-'+id+'">Question</label><textarea id="qe-'+id+'" style="min-height:54px"'+ro+'>'+esc(q.enonce)+'</textarea></div>'
-      +'<div class="fg"><label for="qr-'+id+'">Réponse attendue</label><textarea id="qr-'+id+'" style="min-height:54px"'+ro+'>'+esc(q.reponse_attendue)+'</textarea></div>'
-      +(q.source?'<div style="font-size:12px;color:var(--mu);margin-bottom:8px">Source dans le cours : « '+esc(q.source)+' »</div>':'')
+      +'<div class="fg"><label for="qe-'+id+'">Question</label><textarea id="qe-'+id+'" style="min-height:54px" oninput="apercu(this)"'+ro+'>'+esc(q.enonce)+'</textarea></div>'
+      +'<div class="apercu" id="ap-qe-'+id+'" aria-label="Aperçu de la question"></div>'
+      +'<div class="fg"><label for="qr-'+id+'">Réponse attendue</label><textarea id="qr-'+id+'" style="min-height:54px" oninput="apercu(this)"'+ro+'>'+esc(q.reponse_attendue)+'</textarea></div>'
+      +'<div class="apercu" id="ap-qr-'+id+'" aria-label="Aperçu de la réponse"></div>'
+      +(q.source?'<div class="src-cours" style="font-size:12px;color:var(--mu);margin-bottom:8px">Source dans le cours : « '+esc(q.source)+' »</div>':'')
       +'<div class="fr" style="gap:8px">'
       +'<div class="fg" style="margin:0"><label for="qb-'+id+'">Niveau de Bloom</label><select id="qb-'+id+'"'+ro+'>'+options(BLOOM,q.bloom)+'</select></div>'
       +'<div class="fg" style="margin:0"><label for="qd-'+id+'">Difficulté</label><select id="qd-'+id+'"'+ro+'>'+options(DIFFICULTES,q.difficulte)+'</select></div>'
@@ -878,6 +915,8 @@ async function ouvrirRelecture(did){
   if(!qs.length)html+='<div style="font-size:13px;color:var(--mu);margin-bottom:8px">Aucune question.</div>';
   if(!relecture.publie)html+='<button class="btn bp" style="margin-top:6px" onclick="publierDevoir()"'+(qs.length?'':' disabled')+'>Publier l\'évaluation</button>';
   out.innerHTML=html;
+  out.querySelectorAll('textarea').forEach(apercu);
+  out.querySelectorAll('.src-cours').forEach(formules);
   out.scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function enregistrerQuestion(id){
@@ -995,10 +1034,11 @@ async function openCopie(s){
     if(!reponses.length){body.innerHTML='<div style="color:var(--mu);font-size:13px;padding:8px">Aucune réponse enregistrée.</div>';return;}
     body.innerHTML=reponses.map(function(r,i){
       return '<div style="border:1px solid var(--bd);border-radius:8px;padding:13px;margin-bottom:10px;background:var(--bg)">'
-        +'<div style="font-size:11px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;font-family:Montserrat,sans-serif;margin-bottom:5px">Q'+r.numero_ordre+' — '+esc(r.enonce)+' <span style="opacity:.6">('+r.points_attribues+' pts)</span></div>'
+        +'<div style="font-size:11px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;font-family:Montserrat,sans-serif;margin-bottom:5px">Q'+r.numero_ordre+' — <span class="enonce">'+esc(r.enonce)+'</span> <span style="opacity:.6">('+r.points_attribues+' pts)</span></div>'
         +'<div style="font-size:13px;line-height:1.7;color:var(--tx)">'+(r.texte_etudiant?surligner(r.texte_etudiant,suspectes):'<em style="color:var(--mu)">Pas de réponse</em>')+'</div>'
         +'</div>';
     }).join('');
+    body.querySelectorAll('.enonce').forEach(formules);
   }catch(e){body.innerHTML='<div style="color:#1C1B22;font-size:13px">Erreur lors du chargement.</div>';}
 }
 /* Surligne les phrases jugées IA (au-dessus du seuil du modèle) dans une réponse */
@@ -1083,6 +1123,7 @@ async function startExam(devoirId){
         +'<div style="font-size:13px;line-height:1.7;margin-bottom:9px">'+esc(q.enonce)+'</div>'
         +'<textarea id="rep-'+q.id+'" placeholder="Rédigez votre réponse…" style="min-height:80px"></textarea></div>';
     }).join('');
+    formules(document.getElementById('evalBody'));
   }catch(e){document.getElementById('evalBody').innerHTML='<div style="color:#1C1B22">Erreur de chargement.</div>';}
 }
 async function submitExam(){
