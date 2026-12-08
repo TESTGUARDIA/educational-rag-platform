@@ -8,6 +8,7 @@ import sqlite3, json, datetime, logging, os, shutil, uuid
 from contextlib import asynccontextmanager
 
 from src.web.back import services
+from src.data.anonymisation import anonymiser, detecter_langue
 
 log = logging.getLogger("testguardai.api")
 
@@ -489,6 +490,18 @@ def _analyser_en_arriere_plan(sid: int) -> None:
     finally:
         con.close()
 
+def _noms_a_masquer(db, devoir_id: int, auteur: dict) -> list[str]:
+    """
+    Liste de la classe pour l'anonymisation (ENF-02) : l'auteur de la copie et les étudiants
+    qui ont déjà rendu ce devoir. Pas tous les comptes de la plateforme : plus la liste est
+    longue, plus des mots ordinaires (« petit », « masse ») risquent d'être masqués.
+    Il n'y a pas encore de table d'inscription aux devoirs : à brancher quand elle existera.
+    """
+    lignes = db.execute("""SELECT DISTINCT u.nom FROM Soumission s
+                           JOIN Utilisateur u ON u.id = s.etudiant_id
+                           WHERE s.devoir_id = ? AND u.role = 'student'""", (devoir_id,))
+    return [auteur["nom"], *(row["nom"] for row in lignes if row["nom"] != auteur["nom"])]
+
 @app.post("/soumissions")
 def submit(body: SoumissionIn, taches: BackgroundTasks,
            u=Depends(etudiant), db=Depends(get_db)):
@@ -498,9 +511,15 @@ def submit(body: SoumissionIn, taches: BackgroundTasks,
     c.execute("INSERT INTO Soumission(devoir_id,etudiant_id,statut_global) VALUES(?,?,?)",
               (body.devoir_id, u["id"], "soumis"))
     s_id = c.lastrowid
+    # ENF-02 : seule la version anonymisée est stockée (et donc analysée et corrigée)
+    noms = _noms_a_masquer(db, body.devoir_id, u)
+    langue = detecter_langue(" ".join(r.texte for r in body.reponses))
     for r in body.reponses:
+        texte, rapport = anonymiser(r.texte, langue=langue, noms_connus=noms)
+        if any(rapport.values()):
+            log.info("Soumission %s : données personnelles masquées %s", s_id, rapport)
         c.execute("INSERT INTO ReponseEtudiant(soumission_id,question_id,texte_etudiant) VALUES(?,?,?)",
-                  (s_id, r.question_id, r.texte))
+                  (s_id, r.question_id, texte))
     # Détection IA (pôle Évaluation) après la réponse : l'étudiant n'attend pas le modèle
     c.execute("INSERT INTO RapportDetectionIA(soumission_id,statut_analyse) VALUES(?,?)",
               (s_id, "en_cours"))

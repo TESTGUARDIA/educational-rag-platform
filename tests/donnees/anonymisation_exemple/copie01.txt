@@ -1,0 +1,4 @@
+Copie de Lucas Moreau, n° étudiant : E21904512.
+Pour calculer l'intégrale de x² entre 0 et 1, on prend une primitive F(x) = x³/3,
+donc le résultat vaut 1/3. Si besoin, écrivez-moi à lucas.moreau@exemple.fr
+ou au 06 12 34 56 78.
