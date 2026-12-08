@@ -8,6 +8,8 @@ Devoir 1 = devoir de démonstration de Marie Dupont (fixture `prof`).
 
 import pytest
 
+from .conftest import PDF
+
 AUTRE_PROF = {"nom": "Paul Martin", "email": "paul.martin@testguard.ai",
               "role": "teacher", "mot_de_passe": "mdp-autre-prof"}
 
@@ -25,6 +27,9 @@ def autre_prof(client, admin):
 def copie_autre_devoir(client, autre_prof, eleve, faux_modeles):
     """Un devoir de Paul Martin, et une copie de Lucas Moreau sur ce devoir."""
     did = client.post("/devoirs", headers=autre_prof, json={"titre": "Devoir de Paul"}).json()["id"]
+    client.post(f"/devoirs/{did}/generer", headers=autre_prof, data={"nb_questions": "1"},
+                files={"fichier": ("cours.pdf", PDF, "application/pdf")})
+    assert client.post(f"/devoirs/{did}/publier", headers=autre_prof).status_code == 200
     r = client.post("/soumissions", headers=eleve, json={"devoir_id": did, "reponses": []})
     assert r.status_code == 200, r.text
     return did, r.json()["id"]

@@ -75,7 +75,7 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 
 | Tâche | Statut |
 |---|---|
-| GEN-04 : relire, modifier, supprimer, régénérer une question avant publication | ⬜ |
+| GEN-04 : relire, modifier, supprimer, régénérer une question avant publication | 🟨 PR `feature/gen-04` : devoir en brouillon jusqu'à publication, éditeur dans l'espace enseignant ; revue du pôle Web demandée |
 | WEB-03 : parcours bout en bout avec de vraies données | ⬜ |
 | WEB-05, ENF-07, DET-05 : filtre par alerte, sous-scores, phrases suspectes surlignées | ⬜ |
 | ENF-05 : accessibilité (skip link, focus, contrastes, Lighthouse, clavier) | ⬜ |

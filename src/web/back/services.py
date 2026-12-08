@@ -2,6 +2,7 @@
 Branchements du backend web vers les pôles Génération et Évaluation.
 
     generer_questions()  -> src/api/rag.py            (pôle Génération)
+    regenerer_question() -> src/api/rag.py            (pôle Génération, GEN-04)
     corriger_reponse()   -> projet_ia.verification    (pôle Évaluation)
     detecter_ia()        -> projet_ia.detection       (pôle Évaluation)
 
@@ -51,18 +52,29 @@ def generer_questions(pdf: bytes, nom_fichier: str, nb_questions: int) -> list[d
     with _verrou_generation:
         brutes = ingest_and_generate_questions(pdf, nom_fichier, nb_questions=nb_questions)
 
-    questions = []
-    for q in brutes or []:
-        if not isinstance(q, dict):
-            continue
-        enonce = str(q.get("question") or "").strip()
-        reponse = str(q.get("reponse") or "").strip()
-        if enonce:
-            # source (GEN-02), niveau de Bloom et difficulté (GEN-05) : None si absents
-            questions.append({"question": enonce, "reponse": reponse,
-                              "source": q.get("source"), "bloom": q.get("bloom"),
-                              "difficulte": q.get("difficulte")})
-    return questions
+    return [q for q in map(_question_generee, brutes or []) if q]
+
+
+def _question_generee(q) -> dict | None:
+    """Forme commune aux questions générées ou régénérées ; None si inexploitable."""
+    if not isinstance(q, dict):
+        return None
+    enonce = str(q.get("question") or "").strip()
+    if not enonce:
+        return None
+    # source (GEN-02), niveau de Bloom et difficulté (GEN-05) : None si absents
+    return {"question": enonce, "reponse": str(q.get("reponse") or "").strip(),
+            "source": q.get("source"), "bloom": q.get("bloom"), "difficulte": q.get("difficulte")}
+
+
+def regenerer_question(pdf: bytes, nom_fichier: str, source: str | None,
+                       a_eviter: list[str]) -> dict | None:
+    """GEN-04 : une nouvelle question sur la même partie du cours, différente de `a_eviter`."""
+    from src.api.rag import regenerer_question as regenerer
+
+    with _verrou_generation:
+        q, _ = regenerer(pdf, nom_fichier, source=source, a_eviter=a_eviter)
+    return _question_generee(q)
 
 
 # ─── CORRECTION ────────────────────────────────────────────────────────────────

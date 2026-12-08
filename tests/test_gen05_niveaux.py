@@ -85,6 +85,7 @@ def test_niveaux_et_source_enregistres(client, prof, eleve, faux_modeles):
     assert (q["source"], q["bloom"], q["difficulte"]) == ("Citation 1 du cours", "comprendre", "moyen")
 
     # L'élève voit le niveau mais ni la réponse attendue ni la citation qui la contient
+    assert client.post(f"/devoirs/{did}/publier", headers=prof).status_code == 200
     vues = client.get(f"/devoirs/{did}/questions", headers=eleve).json()
     assert vues[0]["bloom"] == "comprendre"
     assert "source" not in vues[0] and "reponse_attendue" not in vues[0]
