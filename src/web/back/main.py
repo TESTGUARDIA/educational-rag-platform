@@ -25,7 +25,7 @@ MAX_PDF_SIZE = 20 * 1024 * 1024  # 20 Mo (ING-01)
 os.makedirs(UPLOADS_DIR, exist_ok=True)
 
 NB_QUESTIONS_DEFAUT = int(os.environ.get("NUM_QUESTIONS", "5"))
-NB_QUESTIONS_MAX    = 30
+NB_QUESTIONS_MAX    = 20    # GEN-01 : de 1 à 20 questions par test
 SEUIL_PAR_DEFAUT    = 0.5   # rapports enregistrés avant J1, sans seuil de modèle
 
 @asynccontextmanager
@@ -39,7 +39,7 @@ app = FastAPI(title="TestGuardAI API", lifespan=cycle_de_vie)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 pwd    = CryptContext(schemes=["bcrypt"])
@@ -55,18 +55,44 @@ def get_db():
     try: yield con
     finally: con.close()
 
-def init_db():
-    con = sqlite3.connect(DB)
-    c = con.cursor()
-    c.executescript("""
-    CREATE TABLE IF NOT EXISTS Utilisateur (
+ROLES = ("teacher", "student", "admin")
+
+SCHEMA_UTILISATEUR = """
+    CREATE TABLE IF NOT EXISTS {nom} (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         nom TEXT NOT NULL,
         email TEXT UNIQUE NOT NULL,
         mot_de_passe_hash TEXT NOT NULL,
-        role TEXT NOT NULL CHECK(role IN ('teacher','student')),
+        role TEXT NOT NULL CHECK(role IN ('teacher','student','admin')),
         date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
+    );"""
+
+def _migrer_role_admin(con):
+    """
+    Bases créées avant J2 : la contrainte CHECK n'autorise pas 'admin'. SQLite ne
+    permet pas de modifier un CHECK, donc la table est recréée dans une transaction
+    (procédure recommandée par SQLite). Idempotent : ne fait rien si déjà migrée.
+    """
+    sql = con.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='Utilisateur'").fetchone()
+    if not sql or "'admin'" in sql[0]:
+        return
+    try:
+        con.executescript("BEGIN;" + SCHEMA_UTILISATEUR.format(nom="Utilisateur_new") + """
+            INSERT INTO Utilisateur_new(id, nom, email, mot_de_passe_hash, role, date_creation)
+                SELECT id, nom, email, mot_de_passe_hash, role, date_creation FROM Utilisateur;
+            DROP TABLE Utilisateur;
+            ALTER TABLE Utilisateur_new RENAME TO Utilisateur;
+            COMMIT;""")
+        log.info("Migration : rôle 'admin' ajouté à la table Utilisateur")
+    except Exception:
+        con.rollback()
+        raise
+
+def init_db():
+    con = sqlite3.connect(DB)
+    _migrer_role_admin(con)
+    c = con.cursor()
+    c.executescript(SCHEMA_UTILISATEUR.format(nom="Utilisateur") + """
     CREATE TABLE IF NOT EXISTS Devoir (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         titre TEXT NOT NULL,
@@ -132,43 +158,76 @@ def init_db():
         colonnes = [r[1] for r in c.execute(f"PRAGMA table_info({table})")]
         if colonne not in colonnes:
             c.execute(f"ALTER TABLE {table} ADD COLUMN {colonne} {type_}")
-    # Seed utilisateurs
-    c.execute("SELECT COUNT(*) FROM Utilisateur")
-    if c.fetchone()[0] == 0:
-        users = [
-            ("Marie Dupont",   "marie.dupont@testguard.ai",   pwd.hash("password"), "teacher"),
-            ("Lucas Moreau",   "lucas.moreau@testguard.ai",   pwd.hash("password"), "student"),
-            ("Emma Lefebvre",  "emma.lefebvre@testguard.ai",  pwd.hash("password"), "student"),
-            ("Hugo Bernard",   "hugo.bernard@testguard.ai",   pwd.hash("password"), "student"),
-            ("Chloé Martin",   "chloe.martin@testguard.ai",   pwd.hash("password"), "student"),
-        ]
-        c.executemany("INSERT INTO Utilisateur(nom,email,mot_de_passe_hash,role) VALUES(?,?,?,?)", users)
-        # Seed devoir
-        c.execute("INSERT INTO Devoir(titre,description,date_limite,cree_par_id) VALUES(?,?,?,1)",
-                  ("Mathématiques – Intégrales", "Calcul intégral et sommes de Riemann",
-                   "2027-06-30 23:59:00"))
-        devoir_id = c.lastrowid
-        questions = [
-            ("Définissez l'intégrale de Riemann.", "Limite des sommes de Riemann quand n→∞", 4.0),
-            ("Calculez ∫₀¹ x² dx.", "1/3", 6.0),
-            ("Énoncer le théorème fondamental de l'analyse.", "F'(x)=f(x) si F=∫f", 5.0),
-            ("Donnez un exemple d'application des intégrales.", "Aire sous une courbe, etc.", 5.0),
-        ]
-        for i, (e, r, p) in enumerate(questions, 1):
-            c.execute("INSERT INTO Question(devoir_id,numero_ordre,enonce,reponse_attendue,points_attribues) VALUES(?,?,?,?,?)",
-                      (devoir_id, i, e, r, p))
-        students = [(2, None, 17, 2), (3, None, None, 84), (4, None, None, 12), (5, None, 15, 5)]
-        for uid, _, note, ia_score in students:
-            c.execute("INSERT INTO Soumission(devoir_id,etudiant_id,statut_global,note_finale_humaine) VALUES(?,?,?,?)",
-                      (devoir_id, uid, 'noté' if note else 'soumis', note))
-            s_id = c.lastrowid
-            c.execute("INSERT INTO RapportDetectionIA(soumission_id,score_ia_global,statut_analyse) VALUES(?,?,?)",
-                      (s_id, ia_score/100, 'analysé'))
-            if note:
-                c.execute("INSERT INTO CorrectionAutomatique(soumission_id,note_ia_suggeree,statut_correction,commentaires_ia) VALUES(?,?,?,?)",
-                          (s_id, note-0.5, 'validé', 'Réponses cohérentes et bien structurées.'))
+    _creer_comptes_demo(c)
+    _creer_premier_admin(c)
     con.commit()
     con.close()
+
+def _creer_premier_admin(c):
+    """Premier administrateur, depuis ADMIN_EMAIL et ADMIN_PASSWORD, s'il n'en existe aucun."""
+    if c.execute("SELECT 1 FROM Utilisateur WHERE role='admin'").fetchone():
+        return
+    email, mot_de_passe = os.environ.get("ADMIN_EMAIL", ""), os.environ.get("ADMIN_PASSWORD", "")
+    if not (email and mot_de_passe):
+        log.warning("Aucun administrateur : définir ADMIN_EMAIL et ADMIN_PASSWORD pour en créer un")
+        return
+    if c.execute("SELECT 1 FROM Utilisateur WHERE email=?", (email,)).fetchone():
+        c.execute("UPDATE Utilisateur SET role='admin' WHERE email=?", (email,))
+    else:
+        c.execute("INSERT INTO Utilisateur(nom,email,mot_de_passe_hash,role) VALUES(?,?,?,'admin')",
+                  ("Administrateur", email, pwd.hash(mot_de_passe)))
+    log.info("Premier administrateur créé")
+
+# Comptes de démonstration (ENF-03) : jamais créés par défaut, jamais de mot de passe
+# dans le code. Il faut DEMO_SEED=1 et DEMO_PASSWORD dans .env.
+COMPTES_DEMO = [
+    ("Marie Dupont",  "marie.dupont@testguard.ai",  "teacher"),
+    ("Lucas Moreau",  "lucas.moreau@testguard.ai",  "student"),
+    ("Emma Lefebvre", "emma.lefebvre@testguard.ai", "student"),
+    ("Hugo Bernard",  "hugo.bernard@testguard.ai",  "student"),
+    ("Chloé Martin",  "chloe.martin@testguard.ai",  "student"),
+]
+
+def _creer_comptes_demo(c):
+    """Crée les comptes et le devoir de démonstration, une seule fois, si demandé."""
+    if os.environ.get("DEMO_SEED") != "1":
+        return
+    mot_de_passe = os.environ.get("DEMO_PASSWORD", "")
+    if not mot_de_passe:
+        log.warning("DEMO_SEED=1 mais DEMO_PASSWORD est vide : comptes de démo non créés")
+        return
+    if c.execute("SELECT 1 FROM Utilisateur WHERE email=?", (COMPTES_DEMO[0][1],)).fetchone():
+        return                                     # déjà créés lors d'un démarrage précédent
+    h = pwd.hash(mot_de_passe)
+    c.executemany("INSERT INTO Utilisateur(nom,email,mot_de_passe_hash,role) VALUES(?,?,?,?)",
+                  [(nom, email, h, role) for nom, email, role in COMPTES_DEMO])
+    ids = {email: c.execute("SELECT id FROM Utilisateur WHERE email=?", (email,)).fetchone()[0]
+           for _, email, _ in COMPTES_DEMO}
+    # Seed devoir
+    c.execute("INSERT INTO Devoir(titre,description,date_limite,cree_par_id) VALUES(?,?,?,?)",
+              ("Mathématiques – Intégrales", "Calcul intégral et sommes de Riemann",
+               "2027-06-30 23:59:00", ids["marie.dupont@testguard.ai"]))
+    devoir_id = c.lastrowid
+    questions = [
+        ("Définissez l'intégrale de Riemann.", "Limite des sommes de Riemann quand n→∞", 4.0),
+        ("Calculez ∫₀¹ x² dx.", "1/3", 6.0),
+        ("Énoncer le théorème fondamental de l'analyse.", "F'(x)=f(x) si F=∫f", 5.0),
+        ("Donnez un exemple d'application des intégrales.", "Aire sous une courbe, etc.", 5.0),
+    ]
+    for i, (e, r, p) in enumerate(questions, 1):
+        c.execute("INSERT INTO Question(devoir_id,numero_ordre,enonce,reponse_attendue,points_attribues) VALUES(?,?,?,?,?)",
+                  (devoir_id, i, e, r, p))
+    students = [("lucas.moreau@testguard.ai", 17, 2), ("emma.lefebvre@testguard.ai", None, 84),
+                ("hugo.bernard@testguard.ai", None, 12), ("chloe.martin@testguard.ai", 15, 5)]
+    for email, note, ia_score in students:
+        c.execute("INSERT INTO Soumission(devoir_id,etudiant_id,statut_global,note_finale_humaine) VALUES(?,?,?,?)",
+                  (devoir_id, ids[email], 'noté' if note else 'soumis', note))
+        s_id = c.lastrowid
+        c.execute("INSERT INTO RapportDetectionIA(soumission_id,score_ia_global,statut_analyse) VALUES(?,?,?)",
+                  (s_id, ia_score/100, 'analysé'))
+        if note:
+            c.execute("INSERT INTO CorrectionAutomatique(soumission_id,note_ia_suggeree,statut_correction,commentaires_ia) VALUES(?,?,?,?)",
+                      (s_id, note-0.5, 'validé', 'Réponses cohérentes et bien structurées.'))
 
 # ─── AUTH ───────────────────────────────────────────────────────────────────────
 def make_tokens(uid: int, role: str):
@@ -195,9 +254,25 @@ def current_user(token: str = Depends(oauth2), db=Depends(get_db)):
     except JWTError:
         raise HTTPException(status_code=401, detail="Token invalide ou expiré")
     row = db.execute("SELECT * FROM Utilisateur WHERE id=?", (uid,)).fetchone()
-    if not row:
-        raise HTTPException(404, "Utilisateur introuvable")
+    if not row:                     # compte supprimé : le jeton ne vaut plus rien
+        raise HTTPException(401, "Utilisateur introuvable — reconnexion requise")
     return dict(row)
+
+def exiger_role(*roles):
+    """
+    Dépendance FastAPI : 403 si le rôle de l'utilisateur n'est pas autorisé (WEB-02).
+    Le rôle est relu en base à chaque requête : un changement de rôle par un
+    administrateur s'applique sans attendre l'expiration du jeton.
+    """
+    def verifier(u=Depends(current_user)):
+        if u["role"] not in roles:
+            raise HTTPException(403, "Accès refusé pour ce rôle")
+        return u
+    return verifier
+
+enseignant = exiger_role("teacher")
+etudiant   = exiger_role("student")
+admin      = exiger_role("admin")
 
 # ─── SCHEMAS ────────────────────────────────────────────────────────────────────
 class GradeIn(BaseModel):
@@ -236,17 +311,20 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db=Depends(get_db)):
     }
 
 @app.post("/auth/refresh")
-def refresh_token(body: RefreshIn):
+def refresh_token(body: RefreshIn, db=Depends(get_db)):
     """Émet un nouvel access token à partir d'un refresh token valide."""
     try:
         payload = jwt.decode(body.refresh_token, SECRET, algorithms=[ALGO])
         if payload.get("type") != "refresh":
             raise HTTPException(401, "Token de refresh invalide")
         uid  = int(payload["sub"])
-        role = payload["role"]
     except JWTError:
         raise HTTPException(401, "Refresh token expiré ou invalide — reconnexion requise")
-    access, new_refresh = make_tokens(uid, role)
+    # Compte supprimé ou rôle changé depuis : on relit la base plutôt que le jeton
+    row = db.execute("SELECT role FROM Utilisateur WHERE id=?", (uid,)).fetchone()
+    if not row:
+        raise HTTPException(401, "Utilisateur introuvable — reconnexion requise")
+    access, new_refresh = make_tokens(uid, row["role"])
     return {"access_token": access, "refresh_token": new_refresh, "token_type": "bearer"}
 
 @app.get("/me")
@@ -263,15 +341,20 @@ def list_devoirs(u=Depends(current_user), db=Depends(get_db)):
     result = []
     for r in rows:
         d = dict(r)
-        d["questions"] = [dict(q) for q in db.execute(
+        d["questions"] = [_question_visible(q, u) for q in db.execute(
             "SELECT * FROM Question WHERE devoir_id=?", (r["id"],)).fetchall()]
         result.append(d)
     return result
 
+def _question_visible(q, u) -> dict:
+    """Un étudiant ne reçoit jamais la réponse attendue (fonction enseignant, WEB-02)."""
+    d = dict(q)
+    if u["role"] == "student":
+        d.pop("reponse_attendue", None)
+    return d
+
 @app.post("/devoirs")
-def create_devoir(body: DevoirIn, u=Depends(current_user), db=Depends(get_db)):
-    if u["role"] != "teacher":
-        raise HTTPException(403, "Réservé aux enseignants")
+def create_devoir(body: DevoirIn, u=Depends(enseignant), db=Depends(get_db)):
     c = db.cursor()
     c.execute("INSERT INTO Devoir(titre,description,date_limite,cree_par_id) VALUES(?,?,?,?)",
               (body.titre, body.description, body.date_limite, u["id"]))
@@ -280,7 +363,7 @@ def create_devoir(body: DevoirIn, u=Depends(current_user), db=Depends(get_db)):
 
 @app.get("/devoirs/{did}/questions")
 def get_questions(did: int, db=Depends(get_db), u=Depends(current_user)):
-    return [dict(r) for r in db.execute(
+    return [_question_visible(r, u) for r in db.execute(
         "SELECT * FROM Question WHERE devoir_id=? ORDER BY numero_ordre", (did,)).fetchall()]
 
 def _enregistrer_pdf(db, nom: str, contenu: bytes, uid: int) -> int:
@@ -299,7 +382,7 @@ def generer_devoir(
     fichier: UploadFile | None = File(None),
     document_id: int | None = Form(None),
     nb_questions: int = Form(NB_QUESTIONS_DEFAUT),
-    u=Depends(current_user),
+    u=Depends(enseignant),
     db=Depends(get_db),
 ):
     """
@@ -308,8 +391,6 @@ def generer_devoir(
     Les questions sont ajoutées à la suite de celles du devoir.
     Route synchrone : la génération (Ollama) prend de quelques secondes à quelques minutes.
     """
-    if u["role"] != "teacher":
-        raise HTTPException(403, "Réservé aux enseignants")
     devoir = db.execute("SELECT * FROM Devoir WHERE id=?", (did,)).fetchone()
     if not devoir or devoir["cree_par_id"] != u["id"]:
         raise HTTPException(404, "Devoir introuvable ou accès refusé")
@@ -359,11 +440,14 @@ def generer_devoir(
 @app.get("/soumissions")
 def list_soumissions(devoir_id: int = None, u=Depends(current_user), db=Depends(get_db)):
     if u["role"] == "teacher":
-        q      = "SELECT s.*, u.nom as etudiant_nom FROM Soumission s JOIN Utilisateur u ON s.etudiant_id=u.id"
-        params = ()
+        # Un enseignant ne voit que les copies de SES devoirs (WEB-02, registre RGPD T2)
+        q      = ("SELECT s.*, u.nom as etudiant_nom FROM Soumission s "
+                  "JOIN Utilisateur u ON s.etudiant_id=u.id "
+                  "JOIN Devoir d ON s.devoir_id=d.id WHERE d.cree_par_id=?")
+        params = (u["id"],)
         if devoir_id:
-            q      += " WHERE s.devoir_id=?"
-            params  = (devoir_id,)
+            q      += " AND s.devoir_id=?"
+            params += (devoir_id,)
     else:
         q      = "SELECT s.*, u.nom as etudiant_nom FROM Soumission s JOIN Utilisateur u ON s.etudiant_id=u.id WHERE s.etudiant_id=?"
         params = (u["id"],)
@@ -420,9 +504,7 @@ def _noms_a_masquer(db, devoir_id: int, auteur: dict) -> list[str]:
 
 @app.post("/soumissions")
 def submit(body: SoumissionIn, taches: BackgroundTasks,
-           u=Depends(current_user), db=Depends(get_db)):
-    if u["role"] != "student":
-        raise HTTPException(403, "Réservé aux étudiants")
+           u=Depends(etudiant), db=Depends(get_db)):
     if not db.execute("SELECT id FROM Devoir WHERE id=?", (body.devoir_id,)).fetchone():
         raise HTTPException(404, "Devoir introuvable")
     c = db.cursor()
@@ -445,17 +527,26 @@ def submit(body: SoumissionIn, taches: BackgroundTasks,
     taches.add_task(_analyser_en_arriere_plan, s_id)
     return {"id": s_id, "statut_analyse": "en_cours"}
 
+def _copie_de_l_enseignant(db, sid: int, u: dict) -> None:
+    """
+    404 si la copie n'existe pas ; 403 si elle appartient au devoir d'un autre enseignant
+    (WEB-02, registre RGPD T2 : « accès : l'enseignant du devoir »).
+    """
+    row = db.execute("""SELECT d.cree_par_id FROM Soumission s
+                        LEFT JOIN Devoir d ON s.devoir_id = d.id WHERE s.id=?""", (sid,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Soumission introuvable")
+    if row["cree_par_id"] != u["id"]:
+        raise HTTPException(403, "Accès refusé : cette copie appartient au devoir d'un autre enseignant")
+
 @app.post("/soumissions/{sid}/corriger-auto")
-def corriger_auto(sid: int, u=Depends(current_user), db=Depends(get_db)):
+def corriger_auto(sid: int, u=Depends(enseignant), db=Depends(get_db)):
     """
     Note suggérée par le pôle Évaluation : chaque réponse reçoit un score [0, 1]
     pondéré par les points de la question, ramené sur 20. L'enseignant valide
     ensuite avec /soumissions/{sid}/noter.
     """
-    if u["role"] != "teacher":
-        raise HTTPException(403, "Réservé aux enseignants")
-    if not db.execute("SELECT id FROM Soumission WHERE id=?", (sid,)).fetchone():
-        raise HTTPException(404, "Soumission introuvable")
+    _copie_de_l_enseignant(db, sid, u)
     lignes = db.execute("""
         SELECT re.question_id, re.texte_etudiant, q.enonce, q.reponse_attendue,
                q.points_attribues, q.numero_ordre
@@ -499,9 +590,8 @@ def corriger_auto(sid: int, u=Depends(current_user), db=Depends(get_db)):
             "details": details}
 
 @app.post("/soumissions/{sid}/noter")
-def noter(sid: int, body: GradeIn, u=Depends(current_user), db=Depends(get_db)):
-    if u["role"] != "teacher":
-        raise HTTPException(403, "Réservé aux enseignants")
+def noter(sid: int, body: GradeIn, u=Depends(enseignant), db=Depends(get_db)):
+    _copie_de_l_enseignant(db, sid, u)
     db.execute("UPDATE Soumission SET note_finale_humaine=?, statut_global='noté' WHERE id=?",
                (body.note, sid))
     db.execute("UPDATE CorrectionAutomatique SET statut_correction='validé' WHERE soumission_id=?", (sid,))
@@ -509,11 +599,8 @@ def noter(sid: int, body: GradeIn, u=Depends(current_user), db=Depends(get_db)):
     return {"ok": True}
 
 @app.post("/soumissions/{sid}/analyser-ia")
-def analyser_ia(sid: int, u=Depends(current_user), db=Depends(get_db)):
-    if u["role"] != "teacher":
-        raise HTTPException(403, "Réservé aux enseignants")
-    if not db.execute("SELECT id FROM Soumission WHERE id=?", (sid,)).fetchone():
-        raise HTTPException(404, "Soumission introuvable")
+def analyser_ia(sid: int, u=Depends(enseignant), db=Depends(get_db)):
+    _copie_de_l_enseignant(db, sid, u)
     res = services.detecter_ia(_textes_soumission(db, sid))
     _enregistrer_detection(db, sid, res)
     return {"statut_analyse": res["statut"], "score_ia_global": res.get("score"),
@@ -522,7 +609,16 @@ def analyser_ia(sid: int, u=Depends(current_user), db=Depends(get_db)):
             or " ".join(res.get("avertissements", [])) or None}
 
 @app.get("/soumissions/{sid}/reponses")
-def get_reponses(sid: int, u=Depends(current_user), db=Depends(get_db)):
+def get_reponses(sid: int, u=Depends(exiger_role("teacher", "student")), db=Depends(get_db)):
+    """Réponses d'une copie : l'enseignant qui a créé le devoir, ou l'étudiant auteur de la copie."""
+    sub = db.execute("""SELECT s.etudiant_id, d.cree_par_id FROM Soumission s
+                        LEFT JOIN Devoir d ON s.devoir_id = d.id WHERE s.id=?""", (sid,)).fetchone()
+    if not sub:
+        raise HTTPException(404, "Soumission introuvable")
+    if u["role"] == "student" and sub["etudiant_id"] != u["id"]:
+        raise HTTPException(403, "Accès refusé à la copie d'un autre étudiant")
+    if u["role"] == "teacher":
+        _copie_de_l_enseignant(db, sid, u)
     rows = db.execute("""
         SELECT re.*, q.enonce, q.numero_ordre, q.points_attribues
         FROM ReponseEtudiant re
@@ -536,7 +632,7 @@ def get_reponses(sid: int, u=Depends(current_user), db=Depends(get_db)):
 @app.post("/documents")
 async def upload_documents(
     files: list[UploadFile] = File(...),
-    u=Depends(current_user),
+    u=Depends(enseignant),
     db=Depends(get_db)
 ):
     """
@@ -544,8 +640,6 @@ async def upload_documents(
     Validation magic bytes : vérifie que chaque fichier est bien un PDF,
     indépendamment de son extension (ING-01 / ENF-03).
     """
-    if u["role"] != "teacher":
-        raise HTTPException(403, "Réservé aux enseignants")
     if len(files) > 10:
         raise HTTPException(400, "Maximum 10 fichiers par envoi")
 
@@ -595,10 +689,8 @@ async def upload_documents(
     }
 
 @app.get("/documents")
-def list_documents(u=Depends(current_user), db=Depends(get_db)):
+def list_documents(u=Depends(enseignant), db=Depends(get_db)):
     """Liste les documents uploadés par l'enseignant connecté."""
-    if u["role"] != "teacher":
-        raise HTTPException(403, "Réservé aux enseignants")
     rows = db.execute(
         "SELECT id, nom_original, taille_octets, date_upload FROM Document WHERE uploade_par_id=? ORDER BY date_upload DESC",
         (u["id"],)
@@ -606,10 +698,8 @@ def list_documents(u=Depends(current_user), db=Depends(get_db)):
     return [dict(r) for r in rows]
 
 @app.delete("/documents/{doc_id}")
-def delete_document(doc_id: int, u=Depends(current_user), db=Depends(get_db)):
+def delete_document(doc_id: int, u=Depends(enseignant), db=Depends(get_db)):
     """Supprime un document (fichier + entrée BDD)."""
-    if u["role"] != "teacher":
-        raise HTTPException(403, "Réservé aux enseignants")
     row = db.execute(
         "SELECT * FROM Document WHERE id=? AND uploade_par_id=?", (doc_id, u["id"])
     ).fetchone()
@@ -624,17 +714,135 @@ def delete_document(doc_id: int, u=Depends(current_user), db=Depends(get_db)):
 
 # ─── STATS ──────────────────────────────────────────────────────────────────────
 @app.get("/stats")
-def stats(u=Depends(current_user), db=Depends(get_db)):
-    if u["role"] != "teacher":
-        raise HTTPException(403, "Réservé aux enseignants")
-    total    = db.execute("SELECT COUNT(*) FROM Soumission").fetchone()[0]
+def stats(u=Depends(exiger_role("teacher", "admin")), db=Depends(get_db)):
+    """
+    Tableau de bord. Un enseignant ne compte que les copies de SES devoirs (WEB-02) ;
+    l'administrateur garde la vue globale.
+    """
+    if u["role"] == "admin":
+        copies, params = "SELECT id FROM Soumission", ()
+    else:
+        copies = ("SELECT s.id FROM Soumission s JOIN Devoir d ON s.devoir_id = d.id "
+                  "WHERE d.cree_par_id = ?")
+        params = (u["id"],)
+    total    = db.execute(f"SELECT COUNT(*) FROM Soumission WHERE id IN ({copies})", params).fetchone()[0]
     # Seuil appris par le modèle de détection (faux positifs bornés), pas 0.5
     detected = db.execute(
         "SELECT COUNT(*) FROM RapportDetectionIA WHERE statut_analyse='analysé' "
-        "AND score_ia_global >= COALESCE(seuil, ?)", (SEUIL_PAR_DEFAUT,)).fetchone()[0]
-    avg_row  = db.execute("SELECT AVG(note_finale_humaine) FROM Soumission WHERE note_finale_humaine IS NOT NULL").fetchone()[0]
-    pending  = db.execute("SELECT COUNT(*) FROM Soumission WHERE statut_global='soumis'").fetchone()[0]
+        f"AND score_ia_global >= COALESCE(seuil, ?) AND soumission_id IN ({copies})",
+        (SEUIL_PAR_DEFAUT, *params)).fetchone()[0]
+    avg_row  = db.execute("SELECT AVG(note_finale_humaine) FROM Soumission "
+                          f"WHERE note_finale_humaine IS NOT NULL AND id IN ({copies})", params).fetchone()[0]
+    pending  = db.execute(f"SELECT COUNT(*) FROM Soumission WHERE statut_global='soumis' AND id IN ({copies})",
+                          params).fetchone()[0]
     return {"total": total, "detected": detected, "moyenne": round(avg_row or 0, 1), "pending": pending}
+
+# ─── ADMINISTRATION (CDC §4, WEB-02, ENF-02, ENF-13) ───────────────────────────
+class UtilisateurIn(BaseModel):
+    nom: str
+    email: str
+    role: str
+    mot_de_passe: str
+
+class RoleIn(BaseModel):
+    role: str
+
+def _verifier_role(role: str):
+    if role not in ROLES:
+        raise HTTPException(400, f"Rôle inconnu — attendu : {', '.join(ROLES)}")
+
+def _dernier_admin(db, uid: int) -> bool:
+    """Vrai si uid est le seul administrateur restant."""
+    admins = [r["id"] for r in db.execute("SELECT id FROM Utilisateur WHERE role='admin'")]
+    return admins == [uid]
+
+def _utilisateur_ou_404(db, uid: int):
+    row = db.execute("SELECT id, nom, email, role FROM Utilisateur WHERE id=?", (uid,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Utilisateur introuvable")
+    return row
+
+@app.get("/admin/utilisateurs")
+def admin_lister(u=Depends(admin), db=Depends(get_db)):
+    """Comptes de la plateforme, sans les hash de mot de passe."""
+    return [dict(r) for r in db.execute(
+        "SELECT id, nom, email, role, date_creation FROM Utilisateur ORDER BY id")]
+
+@app.post("/admin/utilisateurs", status_code=201)
+def admin_creer(body: UtilisateurIn, u=Depends(admin), db=Depends(get_db)):
+    _verifier_role(body.role)
+    if len(body.mot_de_passe) < 8:
+        raise HTTPException(400, "Mot de passe initial trop court (8 caractères minimum)")
+    if db.execute("SELECT 1 FROM Utilisateur WHERE email=?", (body.email,)).fetchone():
+        raise HTTPException(409, "Un compte existe déjà avec cet e-mail")
+    c = db.execute("INSERT INTO Utilisateur(nom,email,mot_de_passe_hash,role) VALUES(?,?,?,?)",
+                   (body.nom, body.email, pwd.hash(body.mot_de_passe), body.role))
+    db.commit()
+    return {"id": c.lastrowid, "nom": body.nom, "email": body.email, "role": body.role}
+
+@app.patch("/admin/utilisateurs/{uid}/role")
+def admin_changer_role(uid: int, body: RoleIn, u=Depends(admin), db=Depends(get_db)):
+    _verifier_role(body.role)
+    cible = _utilisateur_ou_404(db, uid)
+    if cible["role"] == "admin" and body.role != "admin" and _dernier_admin(db, uid):
+        raise HTTPException(409, "Impossible de retirer le dernier administrateur")
+    db.execute("UPDATE Utilisateur SET role=? WHERE id=?", (body.role, uid))
+    db.commit()
+    return {"id": uid, "role": body.role}
+
+@app.delete("/admin/utilisateurs/{uid}/donnees")
+def admin_supprimer_donnees(uid: int, u=Depends(admin), db=Depends(get_db)):
+    """
+    Suppression sur demande (ENF-02, ENF-13) : copies, réponses, corrections,
+    rapports de détection et fichiers déposés par l'utilisateur, puis son compte.
+    Les devoirs qu'il a créés sont conservés (ils portent les copies d'autres
+    étudiants) mais détachés de son compte.
+    """
+    cible = _utilisateur_ou_404(db, uid)
+    if cible["role"] == "admin" and _dernier_admin(db, uid):
+        raise HTTPException(409, "Impossible de supprimer le dernier administrateur")
+
+    sids = [r["id"] for r in db.execute("SELECT id FROM Soumission WHERE etudiant_id=?", (uid,))]
+    marques = ",".join("?" * len(sids))
+    compte = {"soumissions": len(sids), "reponses": 0, "corrections": 0, "rapports_ia": 0}
+    if sids:
+        for table, cle in (("ReponseEtudiant", "reponses"), ("CorrectionAutomatique", "corrections"),
+                           ("RapportDetectionIA", "rapports_ia")):
+            compte[cle] = db.execute(
+                f"DELETE FROM {table} WHERE soumission_id IN ({marques})", sids).rowcount
+        db.execute(f"DELETE FROM Soumission WHERE id IN ({marques})", sids)
+
+    chemins = [r["chemin_stockage"] for r in db.execute(
+        "SELECT chemin_stockage FROM Document WHERE uploade_par_id=?", (uid,))]
+    compte["documents"] = db.execute("DELETE FROM Document WHERE uploade_par_id=?", (uid,)).rowcount
+    compte["devoirs_detaches"] = db.execute(
+        "UPDATE Devoir SET cree_par_id=NULL WHERE cree_par_id=?", (uid,)).rowcount
+    db.execute("DELETE FROM Utilisateur WHERE id=?", (uid,))
+    db.commit()
+
+    # Fichiers effacés après la validation en base : pas de fichier perdu si la transaction échoue
+    compte["fichiers"] = 0
+    for chemin in chemins:
+        if os.path.exists(chemin):
+            os.remove(chemin)
+            compte["fichiers"] += 1
+    log.info("Données de l'utilisateur %s supprimées sur demande : %s", uid, compte)
+    return {"utilisateur_id": uid, "supprime": compte}
+
+@app.get("/admin/stockage")
+def admin_stockage(u=Depends(admin), db=Depends(get_db)):
+    """Supervision du stockage : volumes en base et taille du dossier d'uploads."""
+    taille = 0
+    for racine, _, fichiers in os.walk(UPLOADS_DIR):
+        taille += sum(os.path.getsize(os.path.join(racine, f)) for f in fichiers)
+    roles = {r["role"]: r["n"] for r in db.execute(
+        "SELECT role, COUNT(*) AS n FROM Utilisateur GROUP BY role")}
+    return {
+        "utilisateurs":   roles,
+        "documents":      db.execute("SELECT COUNT(*) FROM Document").fetchone()[0],
+        "soumissions":    db.execute("SELECT COUNT(*) FROM Soumission").fetchone()[0],
+        "uploads_octets": taille,
+    }
 
 # ─── ENTRYPOINT ─────────────────────────────────────────────────────────────────
 # Depuis la racine du dépôt :  uvicorn src.web.back.main:app --port 8000
