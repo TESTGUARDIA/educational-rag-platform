@@ -141,3 +141,22 @@ def test_kappa_hasard_et_accord_parfait():
 
     assert kappa([("a", "a"), ("b", "b")]) == 1.0
     assert kappa([("a", "a"), ("a", "b"), ("b", "a"), ("b", "b")]) == 0.0
+
+
+# ── GEN-08 : difficulté visée, pour mesurer l'écart visée / observée ─────────
+def test_difficulte_visee_dans_la_consigne(monkeypatch):
+    monkeypatch.setattr(rag, "_texte_du_pdf", lambda contenu: "La dérivée de f en a est la limite du taux.")
+    prompts = []
+
+    class FauxLLM:
+        def __init__(self, **kw): pass
+        def invoke(self, messages):
+            prompts.append(messages[0].content)
+            return SimpleNamespace(content='{"questions": []}')
+
+    monkeypatch.setattr(rag, "ChatOllama", FauxLLM)
+    _, rapport = rag.generer_questions_pdf(b"%PDF", "cours.pdf", 1, difficulte_visee="difficile")
+    assert 'Difficulté visée : toutes les questions doivent être de difficulté "difficile"' in prompts[0]
+    assert rapport["difficulte_visee"] == "difficile"
+    rag.generer_questions_pdf(b"%PDF", "cours.pdf", 1)
+    assert "Difficulté visée" not in prompts[1]

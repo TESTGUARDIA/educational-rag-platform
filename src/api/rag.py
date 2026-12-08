@@ -273,7 +273,15 @@ def _sans_doublons(questions: list[dict]) -> tuple[list[dict], int]:
     return gardees, ecartees
 
 
-def _build_prompt(filename: str, n_questions: int, text: str) -> str:
+def _consigne_difficulte(difficulte: str | None) -> str:
+    """GEN-08 : difficulté imposée (pour mesurer l'écart entre difficulté visée et observée)."""
+    if not difficulte:
+        return ""
+    return (f'Difficulté visée : toutes les questions doivent être de difficulté "{difficulte}" '
+            f'pour un étudiant qui a suivi le cours, et annotées "difficulte": "{difficulte}".\n')
+
+
+def _build_prompt(filename: str, n_questions: int, text: str, difficulte: str | None = None) -> str:
     return f"""Tu es un expert pédagogique. À partir du texte suivant extrait du document "{filename}", génère exactement {n_questions} couples question-réponse pertinents pour un examen.
 
 Retourne uniquement un objet JSON valide avec une clé "questions" contenant un tableau, sous ce format exact (respecte cet ordre de champs) :
@@ -301,7 +309,7 @@ Annotation de chaque question :
 - "difficulte" : "facile" (une notion, réponse directe), "moyen" (deux notions ou une étape de
   raisonnement), "difficile" (plusieurs étapes ou notions à combiner)
 Varie les niveaux : pas uniquement des questions "memoriser".
-
+{_consigne_difficulte(difficulte)}
 Les questions doivent tester la compréhension du contenu, pas la mémorisation brute.
 Les réponses doivent être complètes et précises.
 
@@ -389,8 +397,8 @@ def _demander(demande: int, prompt: str, rapport: dict,
     return None
 
 
-def generer_questions_pdf(file_bytes: bytes, filename: str,
-                          nb_questions: int | None = None) -> tuple[list[dict], dict]:
+def generer_questions_pdf(file_bytes: bytes, filename: str, nb_questions: int | None = None,
+                          difficulte_visee: str | None = None) -> tuple[list[dict], dict]:
     """
     Génère les questions d'un PDF et renvoie (questions, rapport).
 
@@ -402,6 +410,7 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
     debut = time.monotonic()
     sections = _sections_du_pdf(file_bytes)
     rapport = {"fichier": filename, "modele": OLLAMA_MODEL, "demandees": total,
+               "difficulte_visee": difficulte_visee,
                "sections": len(sections), "sections_interrogees": 0,
                "json_valide_premier_coup": 0, "json_invalide_apres_relance": 0,
                "questions_recues": 0, "ecartees_sans_reponse": 0,
@@ -416,7 +425,8 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
         rapport["sections_interrogees"] += 1
         # Une question de plus que nécessaire : les contrôles en écartent une partie
         demande = n + 1
-        recues = _demander(demande, _build_prompt(filename, demande, section.page_content), rapport)
+        recues = _demander(demande, _build_prompt(filename, demande, section.page_content,
+                                                  difficulte_visee), rapport)
         if recues is None:
             continue
         rapport["questions_recues"] += len(recues)

@@ -61,8 +61,8 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | Tâche | Statut |
 |---|---|
 | GEN-07, GEN-08 : prototype de génération de problèmes sur `feature/generation-problemes`, intégration prévue en J3 | 🟨 |
-| GEN-07 : dataset Q/R, taux de rejet, ≥ 5 % relus à la main | ⬜ |
-| GEN-08 : LoRA / QLoRA sur le GPU CRIStAL, acceptation vs modèle de base | ⬜ |
+| GEN-07 : dataset Q/R, taux de rejet, ≥ 5 % relus à la main | 🟨 PR `feature/gen-07` : `scripts/dataset_gen07.py` construit le dataset, les exemples d'entraînement et la fiche ; reste à le lancer sur le serveur GPU avec un corpus d'environ 100 cours |
+| GEN-08 : LoRA / QLoRA sur le GPU CRIStAL, acceptation vs modèle de base | 🟨 PR `feature/gen-07` : plan (`docs/plan-gen08.md`), `scripts/entrainer_gen08.py`, difficulté visée ; entraînement et mesure à faire sur le GPU (≈ 40 h) |
 | DET-04, DET-06, DET-07 : modèle français, AUROC hors distribution, FP ≤ 1 %, branché dans l'API | ⬜ |
 | COR-05 : `poids_calibres.json` calibré et versionné, QWK ≥ 0,70 | ⬜ |
 | Exigences sans jalon (ING-02/03/05, GEN-01/02/03, COR-02/03/04/06/07, DET-01/03/08) : mesurer | ⬜ |

@@ -1,0 +1,9 @@
+# GEN-08 : ajustement QLoRA, sur la machine GPU uniquement (pas dans l'image Docker).
+# Installer d'abord PyTorch pour la version de CUDA de la machine : https://pytorch.org/get-started/locally/
+torch>=2.4
+transformers>=4.51
+peft>=0.15
+trl>=0.20          # SFTConfig(max_length, completion_only_loss)
+bitsandbytes>=0.45
+datasets>=3.0
+accelerate>=1.3
