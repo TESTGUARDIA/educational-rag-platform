@@ -69,6 +69,7 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | GEN-01, GEN-02 : schéma JSON imposé, sources vérifiées, doublons écartés, mesure par `scripts/mesurer_generation.py` | 🟨 PR `feature/gen-01-02` : mesure sur le modèle cible à faire sur le serveur |
 | ING-01 à ING-03 : contrôle des PDF (signature, ouverture, 20 Mo, 300 pages, mot de passe), texte nettoyé, titres et listes conservés, sections calées sur les titres | 🟨 PR `feature/ing-01-03` : OCR (ING-04) et formules des PDF Word hors périmètre |
 | GEN-05 : niveau de Bloom et difficulté imposés par le schéma JSON, repli sur le verbe de la consigne, enregistrés en base avec la source ; accord enseignant mesuré par `scripts/accord_gen05.py` | 🟨 PR `feature/gen-05` : 50 questions à faire annoter par un enseignant (cible ≥ 70 %) |
+| GEN-03 : formules LaTeX rendues par KaTeX (embarqué, sans CDN) côté élève, relecture (aperçu, formule cassée signalée) et copie ; consigne et corrections étendues à la question ; mesure `scripts/mesurer_formules.py` | 🟨 PR `feature/gen-03` : mesure sur les 3 cours de référence avec le modèle cible à faire sur le serveur |
 | Rapport technique (en parallèle) | ⬜ |
 
 ## J4 — Interface complète (8 janvier)

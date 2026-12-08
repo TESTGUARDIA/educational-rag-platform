@@ -5,5 +5,7 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Copier le frontend
 COPY src/web/index.html /usr/share/nginx/html/index.html
+# GEN-03 : KaTeX embarqué (formules), servi sans accès Internet
+COPY src/web/vendor /usr/share/nginx/html/vendor
 
 EXPOSE 80

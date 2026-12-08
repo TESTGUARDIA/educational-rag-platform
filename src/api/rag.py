@@ -185,19 +185,62 @@ _TEXT_CMD_RE = re.compile(r'\\text\{(\\[a-zA-Z]+)\}')
 _BARE_CMD_RE = re.compile(r'(?<![\\a-zA-Z])(cdot|hbar|times|nabla|partial|infty|forall|exists|langle|rangle)(?![a-zA-Z])')
 
 
+# GEN-03 : formules affichées par KaTeX côté site, entre $$…$$, \[…\], $…$ ou \(…\)
+_FORMULE = re.compile(r"\$\$(.+?)\$\$|\\\[(.+?)\\\]|\$(.+?)\$|\\\((.+?)\\\)", re.S)
+# Hors formule : une commande LaTeX (\frac), un exposant (x^2) ou un indice (u_{n})
+# ne seront pas rendus. Les « \n » ont déjà été remplacés par des retours à la ligne.
+_LATEX_NU = re.compile(r"\\[a-zA-Z]+|[A-Za-z0-9)\]}]\^[\w{(\-]|[A-Za-z]_\{")
+# Saut de ligne JSON (« \n ») que _escape_stray_backslashes a gardé en texte : aucune
+# commande LaTeX ne commence par \n suivi d'une majuscule, d'un chiffre ou d'un blanc.
+_SAUT_LITTERAL = re.compile(r"\\n(?![a-z])")
+CHAMPS_FORMULES = ("question", "raisonnement", "reponse")
+
+
+def _par_zones(texte: str, hors=lambda t: t, dedans=lambda t: t) -> str:
+    """Applique `hors` au texte situé hors des formules et `dedans` au contenu de
+    chaque formule (délimiteurs conservés)."""
+    morceaux, debut = [], 0
+    for m in _FORMULE.finditer(texte):
+        g = next(i for i, v in enumerate(m.groups(), 1) if v is not None)
+        morceaux += [hors(texte[debut:m.start()]), texte[m.start():m.start(g)],
+                     dedans(m.group(g)), texte[m.end(g):m.end()]]
+        debut = m.end()
+    morceaux.append(hors(texte[debut:]))
+    return "".join(morceaux)
+
+
+def formules(texte: str) -> list[str]:
+    """Les formules d'un texte, sans leurs délimiteurs."""
+    return [next(g for g in m.groups() if g is not None) for m in _FORMULE.finditer(texte or "")]
+
+
+def formules_non_rendues(texte: str) -> list[str]:
+    """GEN-03 : ce qui s'afficherait en code brut sur le site (« $ » non fermé,
+    commande LaTeX, exposant ou indice hors de $…$). Liste vide si tout sera rendu."""
+    reste = _FORMULE.sub(" ", texte or "")
+    problemes = ["$ non fermé"] if "$" in reste else []
+    problemes += ["\\( ou \\[ non fermé"] if re.search(r"\\[(\[]", reste) else []
+    return problemes + [m.group(0) for m in _LATEX_NU.finditer(reste)]
+
+
 def _fix_model_questions(questions: list[dict]) -> list[dict]:
     """Corrige les erreurs LaTeX fréquentes générées par le modèle."""
     for q in questions:
-        for field in ('reponse', 'raisonnement', 'source'):
+        for field in ('question', 'reponse', 'raisonnement', 'source'):
             val = q.get(field) or ''
-            if not val:
+            if not isinstance(val, str) or not val:
                 continue
             # \text{\rangle} → \rangle  (KaTeX refuse les commandes LaTeX dans \text{})
             val = _TEXT_CMD_RE.sub(r'\1', val)
-            # `cdot` → `\cdot`, `hbar` → `\hbar`, etc.
-            val = _BARE_CMD_RE.sub(r'\\\1', val)
             # Nettoie les caractères de remplacement résiduels
             val = val.replace('□', '').replace('�', '')
+            val = _par_zones(
+                val,
+                # « \n » resté en texte hors formule : un vrai retour à la ligne
+                hors=lambda t: _SAUT_LITTERAL.sub("\n", t),
+                # `cdot` → `\cdot`, `hbar` → `\hbar`… seulement dans une formule :
+                # ailleurs, « three times » ou « partial » sont des mots anglais.
+                dedans=lambda t: _BARE_CMD_RE.sub(r'\\\1', t))
             q[field] = val
     return questions
 
@@ -288,7 +331,7 @@ Règles strictes :
 - Si tu ne trouves aucune phrase du texte à citer mot pour mot comme source, n'inclus pas cette question.
 - Le champ "raisonnement" : pour une question de calcul ou de démonstration mathématique, déroule ici les étapes intermédiaires. Pour une question non mathématique, laisse une chaîne vide "".
 - Le champ "reponse" ne doit contenir QUE la conclusion finale (le résultat, la définition, l'explication), jamais les étapes intermédiaires : celles-ci vont uniquement dans "raisonnement".
-- Toute formule ou expression mathématique (dans "raisonnement", "reponse" ET "source") doit être encadrée par $...$ (en ligne) ou $$...$$ (bloc), jamais en texte brut (pas de "x^2" ou "1/2", écris plutôt $x^2$ ou $\\frac{{1}}{{2}}$). Échappe bien chaque backslash LaTeX en JSON (\\\\frac, pas \\frac).
+- Toute formule ou expression mathématique (dans "question", "raisonnement" ET "reponse") doit être encadrée par $...$ (en ligne) ou $$...$$ (bloc), jamais en texte brut (pas de "x^2" ou "1/2", écris plutôt $x^2$ ou $\\frac{{1}}{{2}}$). Échappe bien chaque backslash LaTeX en JSON (\\\\frac, pas \\frac).
 - Règles LaTeX strictes : toujours écrire le backslash devant les commandes ($\\cdot$ jamais $cdot$, $\\hbar$ jamais $hbar$, $\\nabla$ jamais $nabla$, etc.). Ne jamais mettre une commande LaTeX à l'intérieur de \\text{{}} — par exemple $\\langle x \\rangle$ est correct, $\\text{{\\langle}} x \\text{{\\rangle}}$ est interdit.
 
 Annotation de chaque question :
@@ -400,6 +443,18 @@ def _nouveau_rapport(filename: str, demandees: int, sections: int) -> dict:
             "duree_modele_s": 0.0, "exemples_ecartes": []}
 
 
+def compter_formules(questions: list[dict]) -> dict:
+    """GEN-03 : formules des questions livrées et ce qui ne serait pas rendu sur le site."""
+    total, problemes = 0, []
+    for i, q in enumerate(questions):
+        for champ in CHAMPS_FORMULES:
+            texte = str(q.get(champ) or "")
+            total += len(formules(texte))
+            problemes += [{"question": i, "champ": champ, "extrait": p}
+                          for p in formules_non_rendues(texte)]
+    return {"formules": total, "non_rendues": len(problemes), "exemples": problemes[:10]}
+
+
 def _valider(recues: list[dict], texte: str, rapport: dict) -> list[dict]:
     """Contrôles GEN-01 / GEN-02 / GEN-05 des questions reçues pour une section de `texte`."""
     rapport["questions_recues"] += len(recues)
@@ -463,6 +518,7 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
     comparables = [q for q in questions if q["bloom_origine"] == "modele" and q["bloom_verbe"]]
     rapport["bloom_accord_verbe"] = (f"{sum(q['bloom'] == q['bloom_verbe'] for q in comparables)}"
                                      f"/{len(comparables)}")
+    rapport["formules"] = compter_formules(questions)
     rapport["duree_modele_s"] = round(rapport["duree_modele_s"], 1)
     rapport["duree_s"] = round(time.monotonic() - debut, 1)
     logger.info("[GEN] %s", json.dumps(rapport, ensure_ascii=False))
