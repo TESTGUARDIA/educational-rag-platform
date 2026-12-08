@@ -360,11 +360,24 @@ def _sections_du_pdf(file_bytes: bytes) -> list[Section]:
     return decouper_sections(_texte_du_pdf(file_bytes))
 
 
-def _demander(llm, prompt: str, rapport: dict) -> list[dict] | None:
-    """Un appel au modèle, relancé une fois si le JSON est invalide."""
-    for essai in (1, 2):
+# Relance plus chaude : à 0,2, un petit modèle qui a bouclé reboucle à l'identique
+TEMPERATURE_RELANCE = max(OLLAMA_TEMPERATURE, 0.7)
+
+
+def _llm(demande: int, temperature: float = OLLAMA_TEMPERATURE) -> ChatOllama:
+    return ChatOllama(model=OLLAMA_MODEL, base_url=OLLAMA_BASE_URL,
+                      format=schema_questions(demande), temperature=temperature,
+                      num_ctx=OLLAMA_NUM_CTX,
+                      # Plafond de sortie : un modèle qui boucle s'arrête au lieu de bloquer
+                      num_predict=600 * demande + 400)
+
+
+def _demander(demande: int, prompt: str, rapport: dict,
+              temperature: float = OLLAMA_TEMPERATURE) -> list[dict] | None:
+    """Un appel au modèle, relancé une fois, plus chaud, si le JSON est invalide."""
+    for essai, t in ((1, temperature), (2, max(temperature, TEMPERATURE_RELANCE))):
         t0 = time.monotonic()
-        contenu = llm.invoke([HumanMessage(content=prompt)]).content
+        contenu = _llm(demande, t).invoke([HumanMessage(content=prompt)]).content
         rapport["duree_modele_s"] += time.monotonic() - t0
         logger.debug("[GEN] Réponse brute (essai %d) : %r", essai, contenu)
         questions = _parse_model_response(contenu)
@@ -403,12 +416,7 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
         rapport["sections_interrogees"] += 1
         # Une question de plus que nécessaire : les contrôles en écartent une partie
         demande = n + 1
-        llm = ChatOllama(model=OLLAMA_MODEL, base_url=OLLAMA_BASE_URL,
-                         format=schema_questions(demande), temperature=OLLAMA_TEMPERATURE,
-                         num_ctx=OLLAMA_NUM_CTX,
-                         # Plafond de sortie : un modèle qui boucle s'arrête au lieu de bloquer
-                         num_predict=600 * demande + 400)
-        recues = _demander(llm, _build_prompt(filename, demande, section.page_content), rapport)
+        recues = _demander(demande, _build_prompt(filename, demande, section.page_content), rapport)
         if recues is None:
             continue
         rapport["questions_recues"] += len(recues)
