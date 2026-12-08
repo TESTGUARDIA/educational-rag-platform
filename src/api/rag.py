@@ -24,6 +24,7 @@ from langchain_ollama import ChatOllama
 from langchain_core.messages import HumanMessage
 
 from .extraction import extraire_texte
+from .nlp import detecter_langue
 
 load_dotenv()
 
@@ -56,13 +57,19 @@ DIFFICULTES = ["facile", "moyen", "difficile"]
 
 # Verbes d'action typiques de chaque niveau : niveau de repli quand le modèle n'en donne pas
 # un valide, et indice de cohérence dans le rapport (accord modèle / verbe de la question).
-_VERBES_BLOOM = {
-    "memoriser": r"d[ée]finir|d[ée]finition|citer|nommer|[ée]noncer|rappeler|quel(le)?s? (est|sont)|qu'est-ce que|donner la d[ée]finition|lister|identifier",
-    "comprendre": r"expliquer|pourquoi|d[ée]crire|interpr[ée]ter|reformuler|illustrer|r[ée]sumer|que signifie",
-    "appliquer": r"calculer|d[ée]terminer|r[ée]soudre|appliquer|utiliser|montrer que|d[ée]river|tracer|construire le tableau",
-    "analyser": r"comparer|distinguer|analyser|diff[ée]rence|relation entre|lien entre|classer|d[ée]composer",
-    "evaluer": r"justifier|[ée]valuer|critiquer|discuter|argumenter|est-il (vrai|correct)|valider|d[ée]montrer",
-    "creer": r"proposer|concevoir|imaginer|inventer|[ée]laborer|cr[ée]er|formuler une hypoth[èe]se",
+_VERBES_BLOOM = {   # français, puis anglais (ING-05 : un cours en anglais donne des questions en anglais)
+    "memoriser": r"d[ée]finir|d[ée]finition|citer|nommer|[ée]noncer|rappeler|quel(le)?s? (est|sont)|qu'est-ce que|donner la d[ée]finition|lister|identifier"
+                 r"|\bdefine\b|\bstate\b|\brecall\b|\bname\b|\blist\b|what (is|are)\b",
+    "comprendre": r"expliquer|pourquoi|d[ée]crire|interpr[ée]ter|reformuler|illustrer|r[ée]sumer|que signifie"
+                  r"|\bexplain|\bwhy\b|\bdescribe|\binterpret|\bsummari[sz]e",
+    "appliquer": r"calculer|d[ée]terminer|r[ée]soudre|appliquer|utiliser|montrer que|d[ée]river|tracer|construire le tableau"
+                 r"|\bcalculate|\bcompute|\bdetermine|\bsolve|\bapply|\buse\b|\bshow that",
+    "analyser": r"comparer|distinguer|analyser|diff[ée]rence|relation entre|lien entre|classer|d[ée]composer"
+                r"|\bcompare|\bdistinguish|\banaly[sz]e|\bdifference|relationship between|\bclassify",
+    "evaluer": r"justifier|[ée]valuer|critiquer|discuter|argumenter|est-il (vrai|correct)|valider|d[ée]montrer"
+               r"|\bjustify|\bevaluate|\bassess|\bcriti(que|cize)|\bargue|\bprove\b|is it (true|correct)",
+    "creer": r"proposer|concevoir|imaginer|inventer|[ée]laborer|cr[ée]er|formuler une hypoth[èe]se"
+             r"|\bpropose|\bdesign\b|\bdevise (a|an)\b|\bcreate|formulate a hypothesis",
 }
 
 
@@ -273,9 +280,17 @@ def _sans_doublons(questions: list[dict]) -> tuple[list[dict], int]:
     return gardees, ecartees
 
 
-def _build_prompt(filename: str, n_questions: int, text: str) -> str:
-    return f"""Tu es un expert pédagogique. À partir du texte suivant extrait du document "{filename}", génère exactement {n_questions} couples question-réponse pertinents pour un examen.
+CONSIGNE_LANGUE = {   # ING-05 : les questions sont posées dans la langue du cours
+    "fr": "",
+    "en": ("Le cours est en anglais : rédige les champs \"question\", \"raisonnement\" et \"reponse\" en "
+           "anglais. Le champ \"source\" reste une citation exacte du texte anglais ; \"bloom\" et "
+           "\"difficulte\" gardent les valeurs françaises de la liste ci-dessous.\n"),
+}
 
+
+def _build_prompt(filename: str, n_questions: int, text: str, langue: str = "fr") -> str:
+    return f"""Tu es un expert pédagogique. À partir du texte suivant extrait du document "{filename}", génère exactement {n_questions} couples question-réponse pertinents pour un examen.
+{CONSIGNE_LANGUE.get(langue, "")}
 Retourne uniquement un objet JSON valide avec une clé "questions" contenant un tableau, sous ce format exact (respecte cet ordre de champs) :
 {{"questions": [{{"question": "...", "raisonnement": "...", "reponse": "...", "source": "...", "bloom": "...", "difficulte": "..."}}, ...]}}
 
@@ -401,7 +416,9 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
     total = nb_questions if nb_questions and nb_questions > 0 else NUM_QUESTIONS
     debut = time.monotonic()
     sections = _sections_du_pdf(file_bytes)
-    rapport = {"fichier": filename, "modele": OLLAMA_MODEL, "demandees": total,
+    # ING-05 : langue du cours, d'après tout le texte (les sections seules peuvent n'être que des formules)
+    langue = detecter_langue(" ".join(s.page_content for s in sections), defaut="fr")
+    rapport = {"fichier": filename, "modele": OLLAMA_MODEL, "demandees": total, "langue": langue,
                "sections": len(sections), "sections_interrogees": 0,
                "json_valide_premier_coup": 0, "json_invalide_apres_relance": 0,
                "questions_recues": 0, "ecartees_sans_reponse": 0,
@@ -416,7 +433,7 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
         rapport["sections_interrogees"] += 1
         # Une question de plus que nécessaire : les contrôles en écartent une partie
         demande = n + 1
-        recues = _demander(demande, _build_prompt(filename, demande, section.page_content), rapport)
+        recues = _demander(demande, _build_prompt(filename, demande, section.page_content, langue), rapport)
         if recues is None:
             continue
         rapport["questions_recues"] += len(recues)
