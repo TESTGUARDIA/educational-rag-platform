@@ -70,6 +70,7 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | ING-01 à ING-03 : contrôle des PDF (signature, ouverture, 20 Mo, 300 pages, mot de passe), texte nettoyé, titres et listes conservés, sections calées sur les titres | 🟨 PR `feature/ing-01-03` : OCR (ING-04) et formules des PDF Word hors périmètre |
 | GEN-05 : niveau de Bloom et difficulté imposés par le schéma JSON, repli sur le verbe de la consigne, enregistrés en base avec la source ; accord enseignant mesuré par `scripts/accord_gen05.py` | 🟨 PR `feature/gen-05` : 50 questions à faire annoter par un enseignant (cible ≥ 70 %) |
 | ING-05 : langue du cours détectée (100 % sur 500 extraits fr/en, `scripts/mesurer_langue.py`), questions dans la langue du cours, lemmes spaCy ; ING-04 : OCR des pages numérisées (Tesseract dans l'image Docker) | 🟨 PR `feature/ing-04-05` : OCR réel à vérifier dans l'image Docker |
+| GEN-06 : thèmes du cours détectés par BERTopic (paragraphes, modèle de phrases multilingue local, c-TF-IDF sur les lemmes), une question au moins par thème, thème relancé s'il reste sans question ; couverture dans le rapport | 🟨 PR `feature/gen-06` : mesure sur les cours de test à faire |
 | Rapport technique (en parallèle) | ⬜ |
 
 ## J4 — Interface complète (8 janvier)

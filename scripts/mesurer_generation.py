@@ -79,6 +79,14 @@ def main(argv=None):
           + " | varié |")
     print("| GEN-05 difficultés | " + ", ".join(f"{n} {difficulte[n]}" for n in rag.DIFFICULTES if difficulte[n])
           + " | varié |")
+    avec_themes = [r for r in rapports if r.get("themes")]
+    if avec_themes:
+        couverts = sum(t["questions"] > 0 for r in avec_themes for t in r["themes"])
+        detectes = sum(len(r["themes"]) for r in avec_themes)
+        print(f"| GEN-06 thèmes ayant au moins une question | {couverts}/{detectes} "
+              f"({len(avec_themes)} cours, {sum(r.get('relances_theme', 0) for r in avec_themes)} relances) | 100 % |")
+    else:
+        print("| GEN-06 thèmes | non analysés (BERTopic ou modèle de phrases indisponible) | — |")
     print(f"| Durée moyenne par cours | {somme['duree_s'] / len(rapports):.0f} s | — |")
 
     sortie = RACINE / "sortie_banc" / "mesures_generation"

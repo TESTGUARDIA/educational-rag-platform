@@ -99,3 +99,11 @@ def faux_modeles(monkeypatch):
     monkeypatch.setattr(services, "corriger_reponse", corriger)
     monkeypatch.setattr(services, "detecter_ia", detecter)
     return appels
+
+
+@pytest.fixture(autouse=True)
+def sans_modele_de_phrases(monkeypatch):
+    """GEN-06 : pas de téléchargement du modèle de phrases pendant les tests ; les tests
+    des thèmes fournissent leurs propres vecteurs."""
+    from src.api import themes
+    monkeypatch.setattr(themes, "plonger", lambda textes: None)
