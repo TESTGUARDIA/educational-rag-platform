@@ -5,6 +5,12 @@ jour dans la PR qui fait changer une exigence de statut (voir le modèle de PR).
 
 Statuts : ⬜ à faire · 🟨 en cours · ✅ fait · ⛔ bloqué
 
+Chaque exigence du CDC v2 a son issue GitHub (`ID : intitulé`, label du pôle, milestone du
+jalon). Les PR y renvoient par « Refs #… », jamais par « Closes » : une issue n'est fermée,
+à la main, que lorsque sa case « Preuve d'acceptation » est cochée avec le lien vers la
+preuve. Les issues de J1 restent ouvertes jusqu'au test sur machine vierge (ENF-10) et à la
+fusion de `develop` dans `main`.
+
 ## Sécuriser et organiser (30 oct. – 6 nov.)
 
 | Tâche | Statut | Remarque |
@@ -14,7 +20,7 @@ Statuts : ⬜ à faire · 🟨 en cours · ✅ fait · ⛔ bloqué
 | Créer `develop`, protéger `main`, taguer `archive/netlify-v0` | 🟨 | Protections de branche à activer (étape 7) |
 | Nettoyer le dépôt | ✅ | |
 | CODEOWNERS, modèle de PR, CI pytest + gitleaks | ✅ | gitleaks en CLI (l'action exige une licence pour une organisation) |
-| Milestones J1 à J5, une issue par exigence | ⬜ | |
+| Milestones J1 à J5, une issue par exigence | ✅ | 03/12/2026 : 5 milestones, 5 labels `pôle:*`, 50 issues (#30 à #79, ENF-08 en deux issues) |
 | `docs/` : CDC, état de l'art, avancement, traçabilité | 🟨 | CDC et état de l'art à déposer |
 | Point tuteurs : J1 avec réserve, renégociations, Virna au §9, ENF-02 | ⬜ | |
 | Demander les copies antérieures au 30/11/2022, réserver le GPU CRIStAL | ⬜ | |
@@ -42,13 +48,13 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | Tâche | Statut |
 |---|---|
 | Collecte des copies et génération IA appariée en français (chemin critique) | ⬜ |
-| WEB-02 : rôle administrateur | ⬜ |
-| WEB-02 : tests pytest des trois critères d'acceptation | ⬜ |
+| WEB-02 : rôle administrateur (comptes, rôles, suppression sur demande, stockage) | 🟨 PR `feature/role-admin` |
+| WEB-02 : tests pytest des trois critères d'acceptation | 🟨 `tests/test_web02_roles.py`, 50 tests verts |
 | WEB-02 : httpOnly et PKCE, ou retirer l'affirmation | ⬜ |
 | DET-02 : corpus français, filtres §8, splits par groupe, fiche descriptive | ⬜ |
 | Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ |
 | ENF-02 : anonymisation (NER spaCy) avant stockage | 🟨 PR `feature/anonymisation` : branchée dans `POST /soumissions`, voir `docs/anonymisation.md`. Rappel à mesurer sur de vraies copies annotées |
-| ENF-03 : mots de passe de démonstration, gitleaks vert | ⬜ |
+| ENF-03 : mots de passe de démonstration, gitleaks vert | 🟨 PR `fix/mots-de-passe-demo` : comptes de démo seulement avec `DEMO_SEED=1` + `DEMO_PASSWORD` |
 
 ## J3 — Modèles (18 décembre)
 
