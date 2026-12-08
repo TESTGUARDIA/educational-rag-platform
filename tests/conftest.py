@@ -81,7 +81,9 @@ def faux_modeles(monkeypatch):
 
     def generer(pdf, nom, nb):
         appels["generer"].append((nom, nb))
-        return [{"question": f"Question {i} ?", "reponse": f"Réponse {i}"} for i in range(1, nb + 1)]
+        return [{"question": f"Question {i} ?", "reponse": f"Réponse {i}",
+                 "source": f"Citation {i} du cours", "bloom": "comprendre", "difficulte": "moyen"}
+                for i in range(1, nb + 1)]
 
     def corriger(question, reponse, correction):
         appels["corriger"].append((question, reponse, correction))

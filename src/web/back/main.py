@@ -153,7 +153,11 @@ def init_db():
     for table, colonne, type_ in (("RapportDetectionIA", "seuil", "REAL"),
                                   ("RapportDetectionIA", "langue", "TEXT"),
                                   ("RapportDetectionIA", "message", "TEXT"),
-                                  ("CorrectionAutomatique", "details", "TEXT")):
+                                  ("CorrectionAutomatique", "details", "TEXT"),
+                                  # Génération : citation du cours (GEN-02), niveaux (GEN-05)
+                                  ("Question", "source", "TEXT"),
+                                  ("Question", "bloom", "TEXT"),
+                                  ("Question", "difficulte", "TEXT")):
         colonnes = [r[1] for r in c.execute(f"PRAGMA table_info({table})")]
         if colonne not in colonnes:
             c.execute(f"ALTER TABLE {table} ADD COLUMN {colonne} {type_}")
@@ -346,10 +350,11 @@ def list_devoirs(u=Depends(current_user), db=Depends(get_db)):
     return result
 
 def _question_visible(q, u) -> dict:
-    """Un étudiant ne reçoit jamais la réponse attendue (fonction enseignant, WEB-02)."""
+    """Un étudiant ne reçoit jamais la réponse attendue ni la citation du cours qui la contient (WEB-02)."""
     d = dict(q)
     if u["role"] == "student":
         d.pop("reponse_attendue", None)
+        d.pop("source", None)
     return d
 
 @app.post("/devoirs")
@@ -426,8 +431,10 @@ def generer_devoir(
     dernier = db.execute("SELECT COALESCE(MAX(numero_ordre), 0) FROM Question WHERE devoir_id=?",
                          (did,)).fetchone()[0]
     for i, q in enumerate(generees, dernier + 1):
-        db.execute("INSERT INTO Question(devoir_id,numero_ordre,enonce,reponse_attendue,points_attribues) VALUES(?,?,?,?,1.0)",
-                   (did, i, q["question"], q["reponse"]))
+        db.execute("""INSERT INTO Question(devoir_id, numero_ordre, enonce, reponse_attendue,
+                      points_attribues, source, bloom, difficulte) VALUES(?,?,?,?,1.0,?,?,?)""",
+                   (did, i, q["question"], q["reponse"],
+                    q.get("source"), q.get("bloom"), q.get("difficulte")))
     db.execute("UPDATE Devoir SET document_pdf_source=? WHERE id=?", (str(document_id), did))
     db.commit()
     questions = [dict(r) for r in db.execute(

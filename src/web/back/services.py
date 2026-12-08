@@ -45,7 +45,7 @@ def verifier_pdf(pdf: bytes, nom_fichier: str) -> int:
 
 
 def generer_questions(pdf: bytes, nom_fichier: str, nb_questions: int) -> list[dict]:
-    """Retourne [{"question": ..., "reponse": ...}] générés depuis le PDF (via Ollama)."""
+    """[{question, reponse, source, bloom, difficulte}] générés depuis le PDF (via Ollama)."""
     from src.api.rag import ingest_and_generate_questions
 
     with _verrou_generation:
@@ -58,7 +58,10 @@ def generer_questions(pdf: bytes, nom_fichier: str, nb_questions: int) -> list[d
         enonce = str(q.get("question") or "").strip()
         reponse = str(q.get("reponse") or "").strip()
         if enonce:
-            questions.append({"question": enonce, "reponse": reponse})
+            # source (GEN-02), niveau de Bloom et difficulté (GEN-05) : None si absents
+            questions.append({"question": enonce, "reponse": reponse,
+                              "source": q.get("source"), "bloom": q.get("bloom"),
+                              "difficulte": q.get("difficulte")})
     return questions
 
 

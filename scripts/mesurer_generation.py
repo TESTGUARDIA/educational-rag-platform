@@ -1,5 +1,5 @@
 """
-Mesure GEN-01 et GEN-02 sur des cours PDF avec le modèle configuré (OLLAMA_MODEL).
+Mesure GEN-01, GEN-02 et GEN-05 sur des cours PDF avec le modèle configuré (OLLAMA_MODEL).
 
     python scripts/mesurer_generation.py                         # tous les PDF de cours_test/
     python scripts/mesurer_generation.py cours.pdf autre.pdf --nb 5
@@ -8,8 +8,11 @@ Mesure GEN-01 et GEN-02 sur des cours PDF avec le modèle configuré (OLLAMA_MOD
 Critères du CDC v2 :
   GEN-01 : ≥ 95 % de sorties JSON valides du premier coup ; 0 doublon dans un même test
   GEN-02 : la source de chaque question est une citation exacte du cours
+  GEN-05 : niveau de Bloom et difficulté sur chaque question (l'accord avec un
+           enseignant se mesure ensuite avec scripts/accord_gen05.py)
 
-Le rapport détaillé est écrit dans sortie_banc/mesures_generation/ (ignoré par Git).
+Le rapport détaillé, questions comprises, est écrit dans sortie_banc/mesures_generation/
+(ignoré par Git).
 """
 
 import argparse
@@ -21,6 +24,8 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
+
+from collections import Counter  # noqa: E402
 
 from src.api import rag  # noqa: E402
 
@@ -45,10 +50,11 @@ def main(argv=None):
     for pdf in pdfs:
         print(f"→ {pdf.name} ({a.nb} questions, modèle {rag.OLLAMA_MODEL})…", flush=True)
         try:
-            _, r = rag.generer_questions_pdf(pdf.read_bytes(), pdf.name, a.nb)
+            questions, r = rag.generer_questions_pdf(pdf.read_bytes(), pdf.name, a.nb)
         except Exception as e:                     # Ollama absent, PDF illisible…
             print(f"   échec : {type(e).__name__} : {e}")
             continue
+        r["questions"] = questions
         rapports.append(r)
         print(f"   {r['obtenues']}/{r['demandees']} questions en {r['duree_s']} s ; "
               f"écartées : source {r['ecartees_source_introuvable']}, doublon {r['ecartees_doublon']}, "
@@ -67,6 +73,12 @@ def main(argv=None):
     print(f"| Questions livrées / demandées | {somme['obtenues']}/{somme['demandees']} | — |")
     print(f"| Écartées : source introuvable | {pourcentage(somme['ecartees_source_introuvable'], somme['questions_recues'])} "
           f"des questions reçues | — |")
+    bloom = Counter(q["bloom"] for r in rapports for q in r["questions"])
+    difficulte = Counter(q["difficulte"] for r in rapports for q in r["questions"])
+    print("| GEN-05 niveaux de Bloom | " + ", ".join(f"{n} {bloom[n]}" for n in rag.BLOOM if bloom[n])
+          + " | varié |")
+    print("| GEN-05 difficultés | " + ", ".join(f"{n} {difficulte[n]}" for n in rag.DIFFICULTES if difficulte[n])
+          + " | varié |")
     print(f"| Durée moyenne par cours | {somme['duree_s'] / len(rapports):.0f} s | — |")
 
     sortie = RACINE / "sortie_banc" / "mesures_generation"

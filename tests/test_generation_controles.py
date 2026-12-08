@@ -60,7 +60,9 @@ def test_doublons_ecartes():
 def test_schema_borne_et_champs_obligatoires():
     s = schema_questions(3)["properties"]["questions"]
     assert s["maxItems"] == 3
-    assert set(s["items"]["required"]) == {"question", "raisonnement", "reponse", "source"}
+    assert set(s["items"]["required"]) == {"question", "raisonnement", "reponse", "source", "bloom", "difficulte"}
+    # Champs texte bornés : un modèle qui boucle ne peut plus tronquer le JSON
+    assert all(s["items"]["properties"][c]["maxLength"] > 0 for c in ("question", "raisonnement", "reponse", "source"))
 
 
 # ── Circuit complet avec un modèle simulé ──────────────────────────────────────
@@ -110,11 +112,14 @@ def test_rapport_et_filtrage(monkeypatch):
 
 def test_json_invalide_relance_une_fois(monkeypatch):
     bonne = json.dumps({"questions": [_q("Lien ?", "Une fonction dérivable en a est continue en a.")]})
-    _brancher(monkeypatch, ["pas du json", bonne])
+    appels = _brancher(monkeypatch, ["pas du json", bonne])
     questions, rapport = rag.generer_questions_pdf(b"%PDF", "cours.pdf", nb_questions=1)
     assert len(questions) == 1
     assert rapport["json_valide_premier_coup"] == 0
     assert rapport["json_invalide_apres_relance"] == 0
+    # La relance est plus chaude : à basse température, un modèle qui a bouclé reboucle
+    assert [a["temperature"] for a in appels] == [rag.OLLAMA_TEMPERATURE, rag.TEMPERATURE_RELANCE]
+    assert rag.TEMPERATURE_RELANCE > rag.OLLAMA_TEMPERATURE
 
 
 def test_json_invalide_deux_fois(monkeypatch):
