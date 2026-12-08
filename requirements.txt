@@ -15,6 +15,9 @@ langchain-text-splitters
 pymupdf>=1.24          # extraction structurée des cours PDF (ING-01 à ING-03), OCR (ING-04, avec Tesseract)
 python-dotenv
 spacy>=3.5             # ING-05 : lemmes ; modèles fr_core_news_md et en_core_web_sm (Dockerfile.api)
+# GEN-06 : thèmes du cours. Tire sentence-transformers, UMAP et HDBSCAN ; PyTorch CPU
+# est déjà installé par Dockerfile.api (étape 1), donc pas de CUDA.
+bertopic>=0.16
 
 # ── Pôle Évaluation : voir src/evaluation/projet-ia/requirements.txt ──────────
 # (PyTorch, transformers, spaCy : installés à part par Dockerfile.api, en version CPU)

@@ -16,6 +16,7 @@ import json
 import logging
 import time
 import unicodedata
+from collections import Counter
 from difflib import SequenceMatcher
 
 from dotenv import load_dotenv
@@ -25,6 +26,7 @@ from langchain_core.messages import HumanMessage
 
 from .extraction import extraire_texte
 from .nlp import detecter_langue
+from .themes import Theme, detecter_themes, theme_de_la_source
 
 load_dotenv()
 
@@ -45,6 +47,7 @@ OLLAMA_TEMPERATURE = float(os.getenv("OLLAMA_TEMPERATURE", "0.2"))
 SEUIL_CITATION = 0.8
 MOTS_MIN_CITATION = 4        # une « source » de 2 mots se retrouve partout : pas une preuve
 SEUIL_DOUBLON = 0.85         # similarité de deux questions au-delà de laquelle on garde la 1re
+RELANCES_THEME = 2            # GEN-06 : sections essayées pour un thème resté sans question
 # Longueur maximale de chaque champ, imposée par la grammaire d'Ollama : un petit modèle qui
 # boucle (« g(f(x)) \n g(f(x)) \n … » jusqu'à num_predict) rend sinon un JSON tronqué après
 # plusieurs minutes. Coupé à cette longueur, le JSON reste valide.
@@ -156,6 +159,42 @@ def _distribute_questions(sections: list, total: int) -> list[int]:
             diff += 1
         i += 1
     return counts
+
+
+def repartir_par_themes(themes: list[Theme], nb_sections: int,
+                        total: int) -> tuple[list[int], list[list[str]]]:
+    """
+    GEN-06 : nombre de questions par section, et thèmes à couvrir dans chaque section.
+
+    1. Chaque thème reçoit une question, dans la section où il pèse le plus.
+    2. Les questions restantes vont aux thèmes au prorata de leur place dans le cours.
+    3. Dans un thème, on passe d'une section à l'autre (part du thème décroissante)
+       plutôt que de reposer plusieurs questions sur le même passage.
+    """
+    counts = [0] * nb_sections
+    consignes: list[list[str]] = [[] for _ in range(nb_sections)]
+    themes = themes[:total]
+    places: dict[int, list[int]] = {th.id: [] for th in themes}
+
+    def placer(th: Theme, s: int):
+        counts[s] += 1
+        places[th.id].append(s)
+        if th.libelle() not in consignes[s]:
+            consignes[s].append(th.libelle())
+
+    for th in themes:
+        placer(th, max(th.sections, key=lambda s: (th.sections[s], -s)))
+
+    reste = total - len(themes)
+    poids = sum(th.poids for th in themes) or 1.0
+    parts = [th.poids / poids * reste for th in themes]
+    extra = [int(p) for p in parts]
+    for i in sorted(range(len(themes)), key=lambda i: extra[i] - parts[i])[:reste - sum(extra)]:
+        extra[i] += 1
+    for th, n in zip(themes, extra):
+        for _ in range(n):
+            placer(th, min(th.sections, key=lambda s: (places[th.id].count(s), -th.sections[s], s)))
+    return counts, consignes
 
 
 _ECHAPPEMENT_UNICODE = re.compile(r"\\u[0-9a-fA-F]{4}")
@@ -288,7 +327,18 @@ CONSIGNE_LANGUE = {   # ING-05 : les questions sont posées dans la langue du co
 }
 
 
-def _build_prompt(filename: str, n_questions: int, text: str, langue: str = "fr") -> str:
+def _consigne_themes(themes: list[str] | None) -> str:
+    """GEN-06 : thèmes du cours présents dans ce passage, à couvrir par les questions."""
+    if not themes:
+        return ""
+    liste = "\n".join(f"- {t}" for t in themes)
+    return ("Thèmes du cours présents dans ce passage (pose au moins une question sur chacun, "
+            f"à partir du passage seulement) :\n{liste}\n\n")
+
+
+def _build_prompt(filename: str, n_questions: int, text: str, langue: str = "fr",
+                  themes: list[str] | None = None) -> str:
+    consigne_themes = _consigne_themes(themes)
     return f"""Tu es un expert pédagogique. À partir du texte suivant extrait du document "{filename}", génère exactement {n_questions} couples question-réponse pertinents pour un examen.
 {CONSIGNE_LANGUE.get(langue, "")}
 Retourne uniquement un objet JSON valide avec une clé "questions" contenant un tableau, sous ce format exact (respecte cet ordre de champs) :
@@ -320,7 +370,7 @@ Varie les niveaux : pas uniquement des questions "memoriser".
 Les questions doivent tester la compréhension du contenu, pas la mémorisation brute.
 Les réponses doivent être complètes et précises.
 
-Texte :
+{consigne_themes}Texte :
 {text}
 """
 
@@ -404,6 +454,25 @@ def _demander(demande: int, prompt: str, rapport: dict,
     return None
 
 
+def _valider(recues: list[dict], texte: str, rapport: dict) -> list[dict]:
+    """Contrôles GEN-01 / GEN-02 / GEN-05 des questions reçues pour une section de `texte`."""
+    rapport["questions_recues"] += len(recues)
+    valides = []
+    for q in _fix_model_questions(recues):
+        if not str(q.get("reponse") or "").strip():
+            rapport["ecartees_sans_reponse"] += 1
+            continue
+        verdict = verifier_source(str(q.get("source") or ""), texte)
+        if verdict is None:
+            rapport["ecartees_source_introuvable"] += 1
+            if len(rapport["exemples_ecartes"]) < 10:   # pour juger le contrôle à la main
+                rapport["exemples_ecartes"].append({"question": q.get("question"), "source": q.get("source")})
+            continue
+        q["source_verifiee"] = verdict
+        valides.append(annoter_niveaux(q))
+    return valides
+
+
 def generer_questions_pdf(file_bytes: bytes, filename: str,
                           nb_questions: int | None = None) -> tuple[list[dict], dict]:
     """
@@ -426,31 +495,32 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
                "sources_exactes": 0, "sources_approchees": 0,
                "duree_modele_s": 0.0, "exemples_ecartes": []}
 
+    # GEN-06 : thèmes du cours (BERTopic), au plus un par question demandée
+    analyse = detecter_themes(sections, langue, nb_max=total)
+    themes, paras = analyse if analyse else ([], [])
+    if themes:
+        repartition, consignes = repartir_par_themes(themes, len(sections), total)
+    else:
+        repartition, consignes = _distribute_questions(sections, total), [[] for _ in sections]
+
+    def etiqueter(q: dict, i: int) -> dict:
+        t = theme_de_la_source(q.get("source", ""), i, paras) if themes else None
+        q["theme"] = themes[t].libelle() if t is not None else None
+        q["_theme"] = t
+        return q
+
     candidates_par_section = []
-    for section, n in zip(sections, _distribute_questions(sections, total)):
+    for i, (section, n) in enumerate(zip(sections, repartition)):
         if n == 0:
             continue
         rapport["sections_interrogees"] += 1
         # Une question de plus que nécessaire : les contrôles en écartent une partie
         demande = n + 1
-        recues = _demander(demande, _build_prompt(filename, demande, section.page_content, langue), rapport)
+        recues = _demander(demande, _build_prompt(filename, demande, section.page_content, langue,
+                                                  consignes[i]), rapport)
         if recues is None:
             continue
-        rapport["questions_recues"] += len(recues)
-        valides = []
-        for q in _fix_model_questions(recues):
-            if not str(q.get("reponse") or "").strip():
-                rapport["ecartees_sans_reponse"] += 1
-                continue
-            verdict = verifier_source(str(q.get("source") or ""), section.page_content)
-            if verdict is None:
-                rapport["ecartees_source_introuvable"] += 1
-                if len(rapport["exemples_ecartes"]) < 10:   # pour juger le contrôle à la main
-                    rapport["exemples_ecartes"].append(
-                        {"question": q.get("question"), "source": q.get("source")})
-                continue
-            q["source_verifiee"] = verdict
-            valides.append(annoter_niveaux(q))
+        valides = [etiqueter(q, i) for q in _valider(recues, section.page_content, rapport)]
         candidates_par_section.append((valides, n))
 
     # Doublons sur l'ensemble du test, puis n questions au plus par section
@@ -461,6 +531,41 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
     for valides, n in candidates_par_section:
         questions.extend([q for q in valides if id(q) in gardees_ids][:n])
     questions = questions[:total]
+
+    # GEN-06 : un thème resté sans question (questions écartées par les contrôles) est
+    # redemandé sur les sections où il pèse le plus, RELANCES_THEME au plus
+    for th in themes:
+        if any(q["_theme"] == th.id for q in questions):
+            continue
+        nouvelle = None
+        for s in sorted(th.sections, key=lambda s: (-th.sections[s], s))[:RELANCES_THEME]:
+            rapport["relances_theme"] = rapport.get("relances_theme", 0) + 1
+            rapport["sections_interrogees"] += 1      # un appel de plus, compté pour GEN-01
+            recues = _demander(2, _build_prompt(filename, 2, sections[s].page_content, langue,
+                                                [th.libelle()]), rapport)
+            nouvelles = [etiqueter(q, s) for q in _valider(recues or [], sections[s].page_content, rapport)]
+            nouvelle = next((q for q in nouvelles if q["_theme"] == th.id
+                             and len(_sans_doublons(questions + [q])[0]) == len(questions) + 1), None)
+            if nouvelle is not None:
+                break
+        if nouvelle is None:
+            continue
+        if len(questions) >= total:
+            # on retire une question du thème qui en a le plus, s'il en a au moins deux
+            par_theme = Counter(q["_theme"] for q in questions)
+            plus_servi, n = par_theme.most_common(1)[0]
+            if n < 2:
+                continue
+            questions.remove(next(q for q in reversed(questions) if q["_theme"] == plus_servi))
+        questions.append(nouvelle)
+
+    par_theme = Counter(q["_theme"] for q in questions)
+    for q in questions:
+        q.pop("_theme", None)
+    rapport["themes"] = [{"id": th.id, "mots": th.mots, "poids": th.poids,
+                          "questions": par_theme[th.id]} for th in themes] or None
+    rapport["themes_couverts"] = (f"{sum(t['questions'] > 0 for t in rapport['themes'])}"
+                                  f"/{len(themes)}") if themes else None
 
     rapport["obtenues"] = len(questions)
     rapport["sources_exactes"] = sum(q["source_verifiee"] == "exacte" for q in questions)
