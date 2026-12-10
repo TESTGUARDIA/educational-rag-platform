@@ -77,7 +77,10 @@ def _brancher(monkeypatch, reponses, texte=COURS):
             appels.append(kw)
 
         def invoke(self, messages):
-            return SimpleNamespace(content=reponses.pop(0))
+            r = reponses.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            return SimpleNamespace(content=r)
 
     monkeypatch.setattr(rag, "ChatOllama", FauxLLM)
     return appels
@@ -127,6 +130,27 @@ def test_json_invalide_deux_fois(monkeypatch):
     questions, rapport = rag.generer_questions_pdf(b"%PDF", "cours.pdf", nb_questions=1)
     assert questions == []
     assert rapport["json_invalide_apres_relance"] == 1
+
+
+def test_erreur_du_modele_relancee_sans_tout_faire_echouer(monkeypatch):
+    """Constaté en démo : Ollama « token repeat limit reached » faisait échouer toute la génération."""
+    from ollama import ResponseError
+    bonne = json.dumps({"questions": [_q("Lien ?", "Une fonction dérivable en a est continue en a.")]})
+    boucle = ResponseError("prediction aborted, token repeat limit reached")
+    _brancher(monkeypatch, [boucle, bonne])
+    questions, rapport = rag.generer_questions_pdf(b"%PDF", "cours.pdf", nb_questions=1)
+    assert len(questions) == 1 and rapport["erreurs_modele"] == 1
+
+    _brancher(monkeypatch, [boucle, boucle])
+    questions, rapport = rag.generer_questions_pdf(b"%PDF", "cours.pdf", nb_questions=1)
+    assert questions == [] and rapport["erreurs_modele"] == 2
+    assert rapport["json_invalide_apres_relance"] == 1
+
+
+def test_ollama_injoignable_reste_une_erreur(monkeypatch):
+    _brancher(monkeypatch, [ConnectionError("Ollama injoignable")])
+    with pytest.raises(ConnectionError):
+        rag.generer_questions_pdf(b"%PDF", "cours.pdf", nb_questions=1)
 
 
 def test_interface_du_backend_inchangee(monkeypatch):
