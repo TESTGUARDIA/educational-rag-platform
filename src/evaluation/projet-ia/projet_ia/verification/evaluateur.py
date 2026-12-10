@@ -15,6 +15,7 @@ from .numerique import (
     est_reponse_hybride,
     est_reponse_purement_mathematique,
 )
+from .latex import latex_vers_texte
 from .poids import score_calibre
 from .question import (
     analyser_question,
@@ -96,7 +97,8 @@ def evaluer_reponse(question: str, reponse: str, correction: str) -> dict:
 
     # Cas 3 : réponse hybride (texte + chiffres)
     elif est_reponse_hybride(correction):
-        resultat_sem = comparer_semantique(reponse, correction, analyse_q, question)
+        resultat_sem = comparer_semantique(latex_vers_texte(reponse), latex_vers_texte(correction),
+                                           analyse_q, question)
         resultat_num = comparer_numerique(reponse, correction)
         score_num    = resultat_num["score"]
         score_sem    = resultat_sem["score"]
@@ -121,7 +123,9 @@ def evaluer_reponse(question: str, reponse: str, correction: str) -> dict:
 
     # Cas 4 : réponse textuelle pure
     else:
-        resultat = comparer_semantique(reponse, correction, analyse_q, question)
+        # Formules LaTeX converties : le modèle NLI lit « (1)/(2) » mieux que « \frac{1}{2} »
+        resultat = comparer_semantique(latex_vers_texte(reponse), latex_vers_texte(correction),
+                                       analyse_q, question)
         # Affine avec le score calibré par descente de gradient (moyenne avec
         # le score manuel pour plus de robustesse — voir calibration_entrainement.py)
         detail = resultat.get("detail", {})
