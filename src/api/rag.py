@@ -23,6 +23,7 @@ from dotenv import load_dotenv
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_ollama import ChatOllama
 from langchain_core.messages import HumanMessage
+from ollama import ResponseError
 
 from .extraction import extraire_texte
 from .nlp import detecter_langue
@@ -439,10 +440,21 @@ def _llm(demande: int, temperature: float = OLLAMA_TEMPERATURE) -> ChatOllama:
 
 def _demander(demande: int, prompt: str, rapport: dict,
               temperature: float = OLLAMA_TEMPERATURE) -> list[dict] | None:
-    """Un appel au modèle, relancé une fois, plus chaud, si le JSON est invalide."""
+    """Un appel au modèle, relancé une fois, plus chaud, si le JSON est invalide.
+
+    Une erreur renvoyée par le modèle (ex. Ollama « token repeat limit reached »
+    quand il boucle) compte comme un essai raté : sans cela, une seule section
+    fait échouer toute la génération. Ollama injoignable reste une erreur.
+    """
     for essai, t in ((1, temperature), (2, max(temperature, TEMPERATURE_RELANCE))):
         t0 = time.monotonic()
-        contenu = _llm(demande, t).invoke([HumanMessage(content=prompt)]).content
+        try:
+            contenu = _llm(demande, t).invoke([HumanMessage(content=prompt)]).content
+        except ResponseError as e:
+            rapport["duree_modele_s"] += time.monotonic() - t0
+            rapport["erreurs_modele"] += 1
+            logger.warning("[GEN] Erreur du modèle (essai %d) : %s", essai, e)
+            continue
         rapport["duree_modele_s"] += time.monotonic() - t0
         logger.debug("[GEN] Réponse brute (essai %d) : %r", essai, contenu)
         questions = _parse_model_response(contenu)
@@ -490,6 +502,7 @@ def generer_questions_pdf(file_bytes: bytes, filename: str,
     rapport = {"fichier": filename, "modele": OLLAMA_MODEL, "demandees": total, "langue": langue,
                "sections": len(sections), "sections_interrogees": 0,
                "json_valide_premier_coup": 0, "json_invalide_apres_relance": 0,
+               "erreurs_modele": 0,
                "questions_recues": 0, "ecartees_sans_reponse": 0,
                "ecartees_source_introuvable": 0, "ecartees_doublon": 0,
                "sources_exactes": 0, "sources_approchees": 0,
