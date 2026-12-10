@@ -50,7 +50,7 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | Collecte des copies et génération IA appariée en français (chemin critique) | 🟨 Jeu 9 disponible : 145 884 textes (72 942 humains d'avant 2022, 72 942 IA de 128 modèles), voir `docs/donnees.md`. Copies réelles (≥ 300) : en attente du tuteur |
 | WEB-02 : rôle administrateur (comptes, rôles, suppression sur demande, stockage) | 🟨 PR `feature/role-admin` |
 | WEB-02 : tests pytest des trois critères d'acceptation | 🟨 `tests/test_web02_roles.py`, 50 tests verts |
-| WEB-02 : httpOnly et PKCE, ou retirer l'affirmation | ⬜ |
+| WEB-02 : httpOnly et PKCE, ou retirer l'affirmation | 🟨 PR `docs/auth-readme` : affirmation retirée, README conforme au code (PKCE sans objet sans fournisseur d'identité externe) |
 | DET-02 : corpus français, filtres §8, splits par groupe, fiche descriptive | ⬜ |
 | Jeu annoté de correction : ≥ 300 réponses sur 30 questions, double notation 20 % | ⬜ Lancement semaine du 1/12 (Juliette Bros, avec Nina Schlienger et Raphaël Johnson) |
 | ENF-02 : anonymisation (NER spaCy) avant stockage | ⬜ |
