@@ -137,3 +137,33 @@ def test_relecture_comptee_dans_la_fiche(corpus):
 def test_partie_stable():
     assert ds.partie("0000000000") == "train"
     assert {ds.partie(f"{i:010x}") for i in range(0, 10**6, 997)} == {"train", "val", "test"}
+
+
+# ── Plafond de sections par cours (équilibre des domaines, budget GPU) ─────────
+def test_echantillonner_sections_regulierement():
+    sections = list(range(250))
+    retenues = rag.echantillonner_sections(sections, 40)
+    assert len(retenues) == 40 and retenues == sorted(set(retenues))
+    assert retenues[0] == 0 and retenues[-1] >= 240          # tout le document est couvert
+    assert rag.echantillonner_sections(sections[:30], 40) == sections[:30]
+
+
+def test_long_cours_plafonne(monkeypatch):
+    longues = [SimpleNamespace(page_content=f"Section {k} : un paragraphe du cours.", metadata={}) for k in range(100)]
+    monkeypatch.setattr(rag, "_sections_du_pdf", lambda contenu: longues)
+    appels = []
+
+    class FauxLLM:
+        def __init__(self, **kw):
+            pass
+
+        def invoke(self, messages):
+            appels.append(1)
+            return SimpleNamespace(content=json.dumps({"questions": []}))
+    monkeypatch.setattr(rag, "ChatOllama", FauxLLM)
+
+    _, rapport = rag.generer_questions_pdf(b"%PDF", "long.pdf", 4 * 10, sections_max=10)
+    assert rapport["sections"] == 100 and rapport["sections_retenues"] == 10
+    assert rapport["sections_interrogees"] == 10              # 4 questions sur chacune des 10, pas 1 sur 40
+    _, rapport = rag.generer_questions_pdf(b"%PDF", "long.pdf", 4 * 100)
+    assert rapport["sections_retenues"] == 100                # l'application n'est pas plafonnée

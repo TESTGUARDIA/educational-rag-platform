@@ -397,21 +397,35 @@ def _demander(demande: int, prompt: str, rapport: dict,
     return None
 
 
+def echantillonner_sections(sections: list, maximum: int) -> list:
+    """`maximum` sections réparties régulièrement sur tout le document (ordre conservé)."""
+    n = len(sections)
+    if maximum <= 0 or n <= maximum:
+        return list(sections)
+    return [sections[int(i * n / maximum)] for i in range(maximum)]
+
+
 def generer_questions_pdf(file_bytes: bytes, filename: str, nb_questions: int | None = None,
-                          difficulte_visee: str | None = None) -> tuple[list[dict], dict]:
+                          difficulte_visee: str | None = None,
+                          sections_max: int | None = None) -> tuple[list[dict], dict]:
     """
     Génère les questions d'un PDF et renvoie (questions, rapport).
 
     Chaque question garde question, raisonnement, reponse, source, plus
     source_verifiee (« exacte » ou « approchee »). Le rapport donne les mesures de
     GEN-01 et GEN-02 : JSON valide du premier coup, questions écartées et pourquoi.
+
+    sections_max (dataset GEN-07 seulement) : un long cours n'est interrogé que sur
+    ce nombre de sections, réparties sur tout le document, pour qu'il ne pèse pas
+    plus que les autres. L'application ne le passe pas.
     """
     total = nb_questions if nb_questions and nb_questions > 0 else NUM_QUESTIONS
     debut = time.monotonic()
-    sections = _sections_du_pdf(file_bytes)
+    toutes = _sections_du_pdf(file_bytes)
+    sections = echantillonner_sections(toutes, sections_max) if sections_max else toutes
     rapport = {"fichier": filename, "modele": OLLAMA_MODEL, "demandees": total,
                "difficulte_visee": difficulte_visee,
-               "sections": len(sections), "sections_interrogees": 0,
+               "sections": len(toutes), "sections_retenues": len(sections), "sections_interrogees": 0,
                "json_valide_premier_coup": 0, "json_invalide_apres_relance": 0,
                "questions_recues": 0, "ecartees_sans_reponse": 0,
                "ecartees_source_introuvable": 0, "ecartees_doublon": 0,

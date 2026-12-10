@@ -4,7 +4,8 @@ domaine, difficulté et type, générées par un modèle enseignant exécuté lo
 
 Critère du CDC v2 : dataset livré avec fiche descriptive ; taux de rejet documenté.
 
-    python scripts/dataset_gen07.py construire corpus/ --par-section 4
+    python scripts/telecharger_corpus_gen07.py            # corpus/ (scripts/corpus_gen07.json)
+    python scripts/dataset_gen07.py construire corpus/ --par-section 4 --sections-max 40
     python scripts/dataset_gen07.py fiche
 
 Le corpus est rangé par domaine : corpus/<domaine>/<cours>.pdf. Le modèle enseignant est
@@ -97,7 +98,9 @@ def partie(id_cours: str) -> str:
 
 
 # ── construire ────────────────────────────────────────────────────────────────
-def construire(corpus: Path, sortie: Path, par_section: int) -> None:
+def construire(corpus: Path, sortie: Path, par_section: int, sections_max: int | None = None) -> None:
+    """sections_max : plafond de sections interrogées par cours (les longs articles sont
+    échantillonnés régulièrement), pour équilibrer les domaines et tenir le budget GPU."""
     pdfs = sorted(p for p in corpus.rglob("*.pdf") if p.parent != corpus)
     if not pdfs:
         sys.exit(f"Aucun PDF rangé par domaine dans {corpus} (attendu : {corpus}/<domaine>/<cours>.pdf)")
@@ -115,7 +118,9 @@ def construire(corpus: Path, sortie: Path, par_section: int) -> None:
         try:
             contenu = pdf.read_bytes()
             sections = [s.page_content for s in rag._sections_du_pdf(contenu)]
-            questions, rapport = rag.generer_questions_pdf(contenu, pdf.name, par_section * max(len(sections), 1))
+            retenues = min(len(sections), sections_max) if sections_max else len(sections)
+            questions, rapport = rag.generer_questions_pdf(contenu, pdf.name, par_section * max(retenues, 1),
+                                                           sections_max=sections_max)
         except Exception as e:                       # PDF illisible, Ollama absent… : on passe au suivant
             print(f"   échec : {type(e).__name__} : {e}")
             continue
@@ -276,13 +281,15 @@ def main(argv=None):
     co = sous.add_parser("construire", help="générer les paires depuis un corpus rangé par domaine")
     co.add_argument("corpus", type=Path)
     co.add_argument("--par-section", type=int, default=4, help="questions visées par section (défaut 4)")
+    co.add_argument("--sections-max", type=int, default=40,
+                    help="sections interrogées au plus par cours (défaut 40 ; 0 = toutes)")
     co.add_argument("--sortie", type=Path, default=SORTIE)
     fi = sous.add_parser("fiche", help="refaire la fiche, les exemples d'entraînement et l'échantillon")
     fi.add_argument("--sortie", type=Path, default=SORTIE)
     a = ap.parse_args(argv)
     debut = time.monotonic()
     if a.action == "construire":
-        construire(a.corpus, a.sortie, a.par_section)
+        construire(a.corpus, a.sortie, a.par_section, a.sections_max or None)
         print(f"Durée : {(time.monotonic() - debut) / 60:.0f} min")
     else:
         fiche(a.sortie)

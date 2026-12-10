@@ -28,8 +28,10 @@ Outil : `scripts/dataset_gen07.py` (testé avec un modèle simulé : `tests/test
    interrogées, soit **100 à 150 cours** (Exo7, Wikipédia, cours des enseignants
    volontaires), répartis sur les domaines de l'application. La licence de chaque cours est
    notée : le dataset contient des extraits et n'est pas diffusé.
+   **Liste prête** : 143 cours, 4 292 sections avec le plafond de 40 par cours, voir
+   [`corpus-gen07.md`](corpus-gen07.md).
 2. **Lancement** sur le serveur :
-   `OLLAMA_MODEL=<enseignant> python scripts/dataset_gen07.py construire corpus/ --par-section 4`.
+   `OLLAMA_MODEL=<enseignant> python scripts/dataset_gen07.py construire corpus/ --par-section 4 --sections-max 40`.
    La construction reprend là où elle s'est arrêtée.
 3. **Annotations** : domaine (dossier) ; difficulté et niveau de Bloom (GEN-05) ; type de
    question (définition, énoncé, calcul, explication, comparaison, justification) par règles
