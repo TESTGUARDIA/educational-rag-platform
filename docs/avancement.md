@@ -66,6 +66,7 @@ branchées dans `src/web/back/services.py` (WEB-01, COR-01, DET-05).
 | DET-04, DET-06, DET-07 : modèle français, AUROC hors distribution, FP ≤ 1 %, branché dans l'API | ⬜ |
 | COR-05 : `poids_calibres.json` calibré et versionné, QWK ≥ 0,70 | ⬜ |
 | Exigences sans jalon (ING-02/03/05, GEN-01/02/03, COR-02/03/04/06/07, DET-01/03/08) : mesurer | ⬜ |
+| GEN-01, GEN-02 : schéma JSON imposé, sources vérifiées, doublons écartés, mesure par `scripts/mesurer_generation.py` | 🟨 PR `feature/gen-01-02` : mesure sur le modèle cible à faire sur le serveur |
 | Rapport technique (en parallèle) | ⬜ |
 
 ## J4 — Interface complète (8 janvier)
