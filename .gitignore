@@ -234,3 +234,5 @@ node_modules/
 cours_test/
 sortie_banc/
 sortie_problemes/
+# Corpus du dataset GEN-07 (cours sous licence : jamais commités)
+corpus/
