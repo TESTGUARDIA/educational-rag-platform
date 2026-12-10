@@ -9,6 +9,15 @@ import math
 import re
 
 import sympy
+from sympy.parsing.sympy_parser import (
+    convert_xor, implicit_multiplication_application, parse_expr, standard_transformations)
+
+from .latex import formules, latex_vers_texte
+
+# « 2x », « x(1+x) », « x^2 » : notations d'élève et sorties de l'éditeur de formules
+_TRANSFORMATIONS = standard_transformations + (implicit_multiplication_application, convert_xor)
+_MOTS_MATH = {"sqrt", "root", "log", "exp", "sin", "cos", "tan", "sinh", "cosh", "tanh",
+              "arcsin", "arccos", "arctan", "pi", "oo"}
 
 
 def extraire_nombres(texte: str) -> list[float]:
@@ -45,7 +54,11 @@ def extraire_expression_sympy(texte: str) -> str:
     """
     Extrait et normalise l'expression mathématique principale d'un texte pour sympy.
     Ex: "y = (x+1)²" → "(x+1)**2"
+    Les formules LaTeX sont converties ; s'il y en a, la dernière est retenue
+    (« La dérivée est $\\frac{2x}{1+x^2}$ » → « ((2x)/(1+x**(2))) »).
     """
+    trouvees = formules(texte)
+    texte = trouvees[-1] if trouvees else latex_vers_texte(texte)
     remplacements = [
         ("²", "**2"), ("³", "**3"),
         ("√", "sqrt"), ("×", "*"), ("÷", "/"),
@@ -71,8 +84,11 @@ def est_reponse_purement_mathematique(reponse: str, correction: str) -> bool:
     Retourne True si la correction est purement mathématique :
     formules explicites (sqrt, log, e², π…) ou phrase très courte centrée sur un nombre.
     """
+    # Correction qui n'est qu'une formule LaTeX, avec au plus quelques mots autour
+    if formules(correction) and len(re.sub(r"\$.+?\$", " ", correction).split()) <= 5:
+        return True
     operateurs_formels = [
-        "sqrt", "racine", "log", "ln", "exp",
+        "sqrt", "racine", "log", "ln", "exp", "\\frac",
         "e²", "e³", "√", "π", "∑", "∫",
         "sin(", "cos(", "tan(", "f(x)",
     ]
@@ -110,8 +126,16 @@ def comparer_numerique(reponse: str, correction: str) -> dict:
     Returns:
         dict avec mode, score (0-1), correct (bool), et détail
     """
-    nb_rep = extraire_nombres(reponse)
-    nb_cor = extraire_nombres(correction)
+    # Cas 0 : deux expressions avec des variables → l'équivalence symbolique tranche.
+    # Comparer leurs seuls nombres jugerait 2x/(1+x²) égal à 2x/(1-x²).
+    sym_rep, sym_cor = vers_sympy(reponse), vers_sympy(correction)
+    if (sym_rep is not None and sym_cor is not None
+            and sym_rep.free_symbols and sym_cor.free_symbols):
+        return _resultat_symbolique(sym_rep, sym_cor)
+
+    # Une expression constante compte pour sa valeur : \frac{1}{2} vaut 0,5, pas « 1 et 2 »
+    nb_rep = _valeur(sym_rep) or extraire_nombres(latex_vers_texte(reponse))
+    nb_cor = _valeur(sym_cor) or extraire_nombres(latex_vers_texte(correction))
 
     # Cas 1 : comparaison numérique directe
     if nb_rep and nb_cor:
@@ -135,20 +159,8 @@ def comparer_numerique(reponse: str, correction: str) -> dict:
         }
 
     # Cas 2 : comparaison symbolique via sympy
-    try:
-        expr_rep = extraire_expression_sympy(reponse)
-        expr_cor = extraire_expression_sympy(correction)
-        sym_rep  = sympy.sympify(expr_rep, locals={"e": sympy.E, "pi": sympy.pi})
-        sym_cor  = sympy.sympify(expr_cor, locals={"e": sympy.E, "pi": sympy.pi})
-        equivalent = sympy.simplify(sym_rep - sym_cor) == 0
-        return {
-            "mode":    "symbolique",
-            "score":   1.0 if equivalent else 0.0,
-            "correct": equivalent,
-            "detail":  {"expr_reponse": str(sym_rep), "expr_correction": str(sym_cor)},
-        }
-    except Exception:
-        pass
+    if sym_rep is not None and sym_cor is not None:
+        return _resultat_symbolique(sym_rep, sym_cor)
 
     # Cas 3 : fallback
     return {
@@ -156,4 +168,44 @@ def comparer_numerique(reponse: str, correction: str) -> dict:
         "score":   0.0,
         "correct": False,
         "detail":  {"raison": "Impossible d'extraire des valeurs numériques comparables"},
+    }
+
+
+def vers_sympy(texte: str):
+    """Expression sympy de la réponse (LaTeX accepté), ou None si illisible."""
+    try:
+        expr = extraire_expression_sympy(texte)
+        if not expr:
+            return None
+        # Avec la multiplication implicite, « Paris est la capitale » se lirait
+        # Paris·est·la·capitale : deux mots ou plus, ce n'est pas une expression.
+        mots = [m for m in re.findall(r"[^\W\d_]{2,}", expr) if m not in _MOTS_MATH]
+        if len(mots) >= 2:
+            return None
+        return parse_expr(expr, local_dict={"e": sympy.E, "E": sympy.E, "pi": sympy.pi},
+                          transformations=_TRANSFORMATIONS)
+    except Exception:          # texte libre, syntaxe incomplète : pas une expression
+        return None
+
+
+def _valeur(sym) -> list[float]:
+    """[valeur] d'une expression sans variable, [] sinon."""
+    try:
+        if sym is not None and not sym.free_symbols:
+            return [round(float(sym), 6)]
+    except Exception:          # tuple (« 0,5 »), complexe… : on garde l'extraction des nombres
+        pass
+    return []
+
+
+def _resultat_symbolique(sym_rep, sym_cor) -> dict:
+    try:
+        equivalent = bool(sympy.simplify(sym_rep - sym_cor) == 0)
+    except Exception:
+        equivalent = False
+    return {
+        "mode":    "symbolique",
+        "score":   1.0 if equivalent else 0.0,
+        "correct": equivalent,
+        "detail":  {"expr_reponse": str(sym_rep), "expr_correction": str(sym_cor)},
     }
