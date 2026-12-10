@@ -210,7 +210,19 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px var(--grl)}
 .pb.pt,.pb.ps{font-size:13px;font-weight:400;color:var(--tx);letter-spacing:0;margin:0;font-family:'Montserrat',sans-serif}
 .pb .pl{font-size:15px;font-weight:700;margin-bottom:4px}
 .pb .pd{font-size:12px;font-weight:400;color:var(--mu)}
+/* Formules : éditeur MathLive sous les réponses, aperçu du rendu.
+   Clavier virtuel au-dessus des modales (.mo : z-index 200) */
+body{--keyboard-zindex:1000}
+.fx-btn{margin-top:6px;font-size:12px;padding:5px 10px}
+.fx-edit{margin-top:8px;padding:10px;border:1px dashed var(--bd);border-radius:8px;background:var(--bg)}
+.fx-edit math-field{display:block;width:100%;font-size:20px;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:#fff}
+.fx-aide{font-size:11px;color:var(--mu);margin-top:6px}
+.apercu{margin-top:8px;padding:8px 10px;border-left:3px solid var(--gr);background:#fff;font-size:13px;line-height:1.8;white-space:pre-wrap}
 </style>
+<!-- Éditeur de formules (MathLive 0.111.4, MIT), embarqué : aucun appel extérieur -->
+<link rel="stylesheet" href="vendor/mathlive/mathlive-fonts.css">
+<link rel="stylesheet" href="vendor/mathlive/mathlive-static.css">
+<script defer src="vendor/mathlive/mathlive.min.js"></script>
 </head>
 <body>
 <div id="ls">
@@ -921,6 +933,7 @@ async function openCopie(s){
         +'<div style="font-size:13px;line-height:1.7;color:var(--tx)">'+(r.texte_etudiant?surligner(r.texte_etudiant,suspectes):'<em style="color:var(--mu)">Pas de réponse</em>')+'</div>'
         +'</div>';
     }).join('');
+    rendreFormules(body);
   }catch(e){body.innerHTML='<div style="color:#1C1B22;font-size:13px">Erreur lors du chargement.</div>';}
 }
 /* Surligne les phrases jugées IA (au-dessus du seuil du modèle) dans une réponse */
@@ -1003,9 +1016,81 @@ async function startExam(devoirId){
       return '<div style="background:#ECE6FC;border:1px solid #D9CEF7;border-radius:8px;padding:13px;margin-bottom:13px">'
         +'<div style="font-size:12px;font-weight:600;margin-bottom:5px;color:#6D4AE0">Question '+(i+1)+' <span style="font-weight:400;opacity:.7">('+q.points_attribues+' pts)</span></div>'
         +'<div style="font-size:13px;line-height:1.7;margin-bottom:9px">'+esc(q.enonce)+'</div>'
-        +'<textarea id="rep-'+q.id+'" placeholder="Rédigez votre réponse…" style="min-height:80px"></textarea></div>';
+        +'<textarea id="rep-'+q.id+'" placeholder="Rédigez votre réponse…" style="min-height:80px" oninput="apercuReponse('+q.id+')"></textarea>'
+        +'<button type="button" class="btn bs fx-btn" onclick="ouvrirFormule('+q.id+')">∑ Insérer une formule</button>'
+        +'<div class="fx-edit" id="fx-'+q.id+'" hidden></div>'
+        +'<div class="apercu" id="ap-'+q.id+'" hidden></div></div>';
     }).join('');
   }catch(e){document.getElementById('evalBody').innerHTML='<div style="color:#1C1B22">Erreur de chargement.</div>';}
+}
+/* ── FORMULES : saisie visuelle (MathLive) insérée en LaTeX $…$ dans la réponse ── */
+var DELIM_FORMULES={TeX:{delimiters:{inline:[['$','$'],['\\(','\\)']],display:[['$$','$$'],['\\[','\\]']]}}};
+function mathliveDispo(){return !!(window.MathLive&&window.MathfieldElement);}
+function configurerMathlive(){
+  if(configurerMathlive.fait||!mathliveDispo())return;
+  MathfieldElement.fontsDirectory='vendor/mathlive/fonts';
+  MathfieldElement.soundsDirectory=null;          // pas de sons de clavier
+  // Le clavier virtuel recouvre le bas de l'écran : on réserve sa hauteur sous la modale
+  // et on garde le champ de formule visible au-dessus
+  if(window.mathVirtualKeyboard){
+    mathVirtualKeyboard.addEventListener('geometrychange',function(){
+      var h=mathVirtualKeyboard.visible?mathVirtualKeyboard.boundingRect.height:0;
+      var modale=document.querySelector('#m-eval .modal');
+      if(modale)modale.style.marginBottom=h?h+'px':'';
+      var mf=document.querySelector('#evalBody math-field');
+      if(h&&mf)mf.scrollIntoView({block:'center'});
+    });
+  }
+  configurerMathlive.fait=true;
+}
+/* Rend les formules $…$ d'un élément déjà rempli (texte échappé) */
+function rendreFormules(el){
+  if(!el||!window.MathLive||!MathLive.renderMathInElement)return;
+  try{MathLive.renderMathInElement(el,DELIM_FORMULES);}catch(e){console.warn('Formules non rendues',e);}
+}
+function ouvrirFormule(qid){
+  var box=document.getElementById('fx-'+qid);
+  if(!mathliveDispo()){toast('Éditeur indisponible : écrivez la formule en LaTeX entre $ $, par ex. $\\frac{1}{2}$');return;}
+  configurerMathlive();
+  box.hidden=false;
+  box.innerHTML='<math-field id="mf-'+qid+'" aria-label="Formule à insérer"></math-field>'
+    +'<div class="fx-aide">Tapez « / » pour une fraction, « ^ » pour une puissance, « sqrt » pour une racine. Le bouton ⌨ ouvre le clavier de symboles.</div>'
+    +'<div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end">'
+    +'<button type="button" class="btn bs s" onclick="fermerFormule('+qid+')">Annuler</button>'
+    +'<button type="button" class="btn bp s" onclick="insererFormule('+qid+')">Insérer dans la réponse</button></div>';
+  var mf=document.getElementById('mf-'+qid);
+  mf.mathVirtualKeyboardPolicy='manual';         // clavier ouvert par le bouton ⌨ du champ
+  setTimeout(function(){mf.focus();},50);
+}
+function fermerFormule(qid){
+  var box=document.getElementById('fx-'+qid);
+  if(box){box.hidden=true;box.innerHTML='';}
+  if(window.mathVirtualKeyboard)mathVirtualKeyboard.hide();
+}
+function insererFormule(qid){
+  var mf=document.getElementById('mf-'+qid), ta=document.getElementById('rep-'+qid);
+  var latex=((mf&&mf.value)||'').trim();
+  if(latex&&ta){
+    // Le curseur du champ texte est conservé quand il perd le focus : insertion à cet endroit
+    var debut=ta.selectionStart, fin=ta.selectionEnd;
+    if(debut==null){debut=fin=ta.value.length;}
+    var avant=ta.value.slice(0,debut), apres=ta.value.slice(fin);
+    var morceau=(avant&&!/\s$/.test(avant)?' ':'')+'$'+latex+'$'+(apres&&!/^\s/.test(apres)?' ':'');
+    ta.value=avant+morceau+apres;
+    ta.selectionStart=ta.selectionEnd=(avant+morceau).length;
+  }
+  fermerFormule(qid);
+  apercuReponse(qid);
+  if(ta)ta.focus();
+}
+/* Aperçu de la réponse telle que l'enseignant la verra, dès qu'elle contient une formule */
+function apercuReponse(qid){
+  var ta=document.getElementById('rep-'+qid), ap=document.getElementById('ap-'+qid);
+  if(!ta||!ap)return;
+  if(!/\$[^$]+\$|\\\(|\\\[/.test(ta.value)){ap.hidden=true;ap.innerHTML='';return;}
+  ap.hidden=false;
+  ap.textContent=ta.value;
+  rendreFormules(ap);
 }
 async function submitExam(){
   var reponses=examQuestions.map(function(q){return{question_id:q.id,texte:(document.getElementById('rep-'+q.id)||{}).value||''};});
