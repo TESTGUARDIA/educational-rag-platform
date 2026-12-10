@@ -139,6 +139,23 @@ def test_generer_echec_du_modele(client, prof, monkeypatch):
     assert client.get(f"/devoirs/{did}/questions", headers=prof).json() == []
 
 
+def test_generer_ne_verrouille_pas_la_base(client, prof, monkeypatch):
+    """Pendant la génération (plusieurs minutes), les autres requêtes doivent pouvoir écrire :
+    dépôt de copie, correction, détection. Constaté en démo : « database is locked »."""
+    did = _creer_devoir(client, prof)
+    ecritures = []
+
+    def generation_lente(*a):
+        with closing(sqlite3.connect(main.DB, timeout=0)) as autre:
+            autre.execute("UPDATE Devoir SET description='écrit pendant la génération' WHERE id=?", (did,))
+            autre.commit()
+        ecritures.append("ok")
+        return [{"question": "Q ?", "reponse": "R"}]
+    monkeypatch.setattr(services, "generer_questions", generation_lente)
+    assert _generer(client, prof, did).status_code == 200
+    assert ecritures == ["ok"]
+
+
 # ─── Correction ────────────────────────────────────────────────────────────────
 def test_corriger_ignore_les_questions_sans_reponse_attendue(client, prof, eleve,
                                                               faux_modeles, monkeypatch):

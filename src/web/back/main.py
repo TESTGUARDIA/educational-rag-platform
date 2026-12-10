@@ -404,6 +404,9 @@ def generer_devoir(
             raise HTTPException(400, "Fichier trop volumineux — maximum 20 Mo")
         nom = fichier.filename or "cours.pdf"
         document_id = _enregistrer_pdf(db, nom, contenu, u["id"])
+        # Valider tout de suite : sinon la transaction reste ouverte pendant toute la
+        # génération (plusieurs minutes) et bloque les autres écritures (« database is locked »).
+        db.commit()
     elif document_id is not None:
         doc = db.execute("SELECT * FROM Document WHERE id=? AND uploade_par_id=?",
                          (document_id, u["id"])).fetchone()
