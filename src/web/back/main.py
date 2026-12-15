@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, status, UploadFile, File, Form, BackgroundTasks
+from fastapi import FastAPI, Depends, HTTPException, status, UploadFile, File, Form, BackgroundTasks, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel
@@ -329,6 +329,39 @@ def refresh_token(body: RefreshIn, db=Depends(get_db)):
 @app.get("/me")
 def me(u=Depends(current_user)):
     return u
+
+# ─── SANTÉ (healthcheck Docker, surveillance) ──────────────────────────────────
+def _ollama_joignable(delai: float = 2.0) -> bool:
+    """Le serveur Ollama répond-il ? (appel court : la route de santé doit rester rapide)"""
+    import urllib.request
+    url = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/") + "/api/version"
+    try:
+        with urllib.request.urlopen(url, timeout=delai) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+@app.get("/sante")
+def sante(reponse: Response):
+    """
+    État du service, sans authentification et sans donnée personnelle.
+    200 tant que l'API et la base répondent, même si Ollama est arrêté : le site reste
+    utilisable (seule la génération est indisponible), donc le conteneur n'est pas
+    déclaré malade. 503 si la base est inaccessible.
+    """
+    etat = {"api": "ok", "base": "ok",
+            "generation": "ok" if _ollama_joignable() else "indisponible"}
+    try:
+        con = sqlite3.connect(DB, timeout=2)
+        try:
+            con.execute("SELECT 1 FROM Utilisateur LIMIT 1").fetchall()
+        finally:
+            con.close()
+    except Exception:
+        log.exception("Route de santé : base inaccessible")
+        etat["base"] = "indisponible"
+        reponse.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return etat
 
 # ─── DEVOIRS ────────────────────────────────────────────────────────────────────
 @app.get("/devoirs")

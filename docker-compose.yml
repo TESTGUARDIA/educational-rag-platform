@@ -1,7 +1,17 @@
+# Journaux Docker limités à 3 × 10 Mo par service : sans limite, ils remplissent le disque
+# au fil des semaines, et un disque plein arrête la base SQLite.
+x-journaux: &journaux
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
 
   # ── Backend FastAPI ──────────────────────────────────────────────────────────
   api:
+    <<: *journaux
     build:
       context: .
       dockerfile: Dockerfile.api
@@ -13,8 +23,9 @@ services:
       DB_PATH: /app/data/testguard.db
       UPLOADS_DIR: /app/uploads
       # ALLOWED_ORIGINS, OLLAMA_* et PRECHARGER_MODELES sont lus depuis .env
-    # Ollama tourne sur la machine hôte (GPU) : host.docker.internal pointe vers elle,
-    # y compris sous Linux grâce à host-gateway.
+    # Ollama tourne par défaut sur la machine hôte (GPU) : host.docker.internal pointe
+    # vers elle, y compris sous Linux grâce à host-gateway. Pour le lancer dans Docker,
+    # voir le service « ollama » ci-dessous.
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -23,15 +34,18 @@ services:
       - hf_cache:/app/cache/huggingface  # Modèles Hugging Face (≈ 3 Go, téléchargés une fois)
     expose:
       - "8000"                   # Uniquement accessible depuis Nginx, pas depuis l'extérieur
+    # /sante vérifie l'API et la base. Ollama arrêté ne rend pas l'API malade :
+    # le site reste utilisable, seule la génération est indisponible.
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/docs"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/sante"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 15s
+      start_period: 120s         # premier lancement : chargement des modèles d'évaluation
 
   # ── Frontend Nginx ───────────────────────────────────────────────────────────
   frontend:
+    <<: *journaux
     build:
       context: .
       dockerfile: Dockerfile.frontend
@@ -39,11 +53,60 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"                  # Accès public sur le port 80
+    # service_started et non service_healthy : le site s'affiche même si l'API démarre
+    # lentement ou est momentanément malade (les appels /api/ répondent alors 502).
     depends_on:
       api:
-        condition: service_healthy
+        condition: service_started
     environment:
       - NGINX_ENTRYPOINT_QUIET_LOGS=1
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ── Ollama dans Docker (facultatif) ──────────────────────────────────────────
+  # Par défaut, Ollama tourne sur la machine hôte. Pour le faire tourner dans Docker :
+  #   1. dans .env : OLLAMA_BASE_URL=http://ollama:11434
+  #   2. docker compose --profile ollama up -d --build
+  #      (avec un GPU NVIDIA : ajouter -f docker-compose.yml -f docker-compose.gpu.yml)
+  # Le service ollama-modele télécharge OLLAMA_MODEL au premier lancement.
+  ollama:
+    <<: *journaux
+    image: ollama/ollama:latest
+    container_name: testguardai_ollama
+    profiles: ["ollama"]
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"           # modèle gardé en mémoire : pas de rechargement à chaque demande
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: "q8_0"      # cache réduit de moitié, sans perte notable
+    volumes:
+      - ollama_models:/root/.ollama     # modèles téléchargés une seule fois
+    expose:
+      - "11434"                         # jamais exposé hors de Docker (ENF-01)
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  ollama-modele:
+    <<: *journaux
+    image: ollama/ollama:latest
+    container_name: testguardai_ollama_modele
+    profiles: ["ollama"]
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: "http://ollama:11434"
+    env_file:
+      - .env
+    entrypoint: ["/bin/sh", "-c", "ollama pull \"$${OLLAMA_MODEL:-qwen2.5:7b}\""]
 
 # ── Volumes persistants ──────────────────────────────────────────────────────
 volumes:
@@ -53,3 +116,5 @@ volumes:
     name: testguardai_uploads
   hf_cache:
     name: testguardai_hf_cache
+  ollama_models:
+    name: testguardai_ollama_models

@@ -38,6 +38,31 @@ docker compose up -d --build
 
 Le site est disponible sur **http://localhost**.
 
+### Ollama (génération des questions)
+
+Par défaut, Ollama tourne **sur la machine hôte** (`OLLAMA_BASE_URL=http://host.docker.internal:11434`).
+Pour le faire tourner **dans Docker**, avec redémarrage automatique et téléchargement du modèle au
+premier lancement :
+
+```bash
+# dans .env : OLLAMA_BASE_URL=http://ollama:11434
+docker compose --profile ollama up -d --build
+# avec une carte NVIDIA (machine de référence ENF-04 : GPU ≥ 8 Go) :
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile ollama up -d --build
+```
+
+### Vérifier que tout fonctionne
+
+```bash
+docker compose ps                        # api et frontend : « healthy »
+curl http://localhost/api/sante          # {"api":"ok","base":"ok","generation":"ok"}
+```
+
+`generation: "indisponible"` signifie qu'Ollama ne répond pas : le site reste utilisable,
+seule la génération de questions ne l'est pas. Tous les conteneurs redémarrent seuls après une
+panne ou un redémarrage de la machine (`restart: unless-stopped` ; Docker doit lui-même
+démarrer avec la machine). Les journaux sont limités à 30 Mo par service.
+
 ### Comptes de démonstration
 
 Aucun compte n'est créé par défaut. Pour une démonstration en local, définir dans `.env` :

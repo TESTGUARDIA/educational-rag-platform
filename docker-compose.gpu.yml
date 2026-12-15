@@ -1,0 +1,14 @@
+# Ollama dans Docker avec la carte NVIDIA de la machine (machine de référence ENF-04 :
+# GPU ≥ 8 Go de VRAM). Prérequis : pilote NVIDIA, et NVIDIA Container Toolkit sous Linux
+# (Docker Desktop avec WSL 2 sous Windows).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile ollama up -d --build
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
