@@ -803,8 +803,31 @@ function showFiles(input){
 }
 function dropF(e){e.preventDefault();e.currentTarget.classList.remove('dv');showFiles({files:e.dataTransfer.files})}
 
-/* Génération réelle (pôle Génération) : crée le devoir puis génère ses questions depuis le PDF */
+/* Génération réelle (pôle Génération) : crée le devoir puis génère ses questions depuis le PDF.
+   La génération tourne en arrière-plan sur le serveur : la page interroge son état toutes les
+   3 s, et l'enseignant peut continuer à utiliser le site pendant ce temps. */
 var genRunning=false;
+function attendre(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
+function dureeTexte(s){return s<60?s+' s':Math.floor(s/60)+' min '+(s%60<10?'0':'')+(s%60)+' s';}
+async function suivreGeneration(gid,out){
+  var debut=Date.now(), echecs=0;
+  while(true){
+    await attendre(3000);
+    var g;
+    try{g=await apiFetch('GET','/generations/'+gid);echecs=0;}
+    catch(e){
+      // Coupure réseau passagère ou API qui redémarre : on réessaie avant d'abandonner
+      if(++echecs>=5)throw {detail:'Le serveur ne répond plus — rechargez la page pour retrouver le devoir.'};
+      continue;
+    }
+    if(!g)throw {detail:'Session expirée — reconnectez-vous.'};
+    if(g.statut==='terminée'||g.statut==='erreur')return g;
+    var s=Math.round((Date.now()-debut)/1000);
+    out.innerHTML='<div style="color:var(--mu);font-size:13px">'
+      +(g.statut==='en_attente'?'En attente du générateur…':'Génération en cours…')+' '+dureeTexte(s)
+      +'<br>Vous pouvez continuer à utiliser le site : les questions s\'afficheront ici.</div>';
+  }
+}
 async function genEval(){
   if(genRunning)return;
   var pdf=selectedFiles.find(function(f){return /\.pdf$/i.test(f.name);});
@@ -813,12 +836,14 @@ async function genEval(){
   var matiere=document.getElementById('selMatiere').value, classe=document.getElementById('selClasse').value;
   var nb=parseInt(document.getElementById('genNb').value,10)||5;
   genRunning=true;
-  out.innerHTML='<div style="color:var(--mu);font-size:13px">Génération en cours… (de quelques secondes à quelques minutes selon le cours)</div>';
+  out.innerHTML='<div style="color:var(--mu);font-size:13px">Envoi du cours…</div>';
   try{
     var titre=matiere+' — '+pdf.name.replace(/\.pdf$/i,'');
     var dv=await apiFetch('POST','/devoirs',{titre:titre,description:'Classe cible : '+classe+' · généré depuis '+pdf.name});
-    var fd=new FormData();fd.append('fichier',pdf);fd.append('nb_questions',String(nb));
-    var res=await apiFetch('POST','/devoirs/'+dv.id+'/generer',fd);
+    var fd=new FormData();fd.append('fichier',pdf);fd.append('nb_questions',String(nb));fd.append('arriere_plan','true');
+    var lance=await apiFetch('POST','/devoirs/'+dv.id+'/generer',fd);
+    var res=await suivreGeneration(lance.generation_id,out);
+    if(res.statut==='erreur')throw {detail:res.message||'Erreur lors de la génération'};
     out.innerHTML='<div class="ct" style="margin-bottom:8px">'+res.nb_generees+' question(s) générée(s) — devoir « '+esc(titre)+' »</div>'
       +res.questions.map(function(q){
         return '<div style="border:1px solid var(--bd);border-radius:8px;padding:11px;margin-bottom:8px;background:var(--bg)">'

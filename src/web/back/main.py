@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, status, UploadFile, File, Form, BackgroundTasks
+from fastapi import FastAPI, Depends, HTTPException, status, UploadFile, File, Form, BackgroundTasks, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel
@@ -26,6 +26,12 @@ os.makedirs(UPLOADS_DIR, exist_ok=True)
 NB_QUESTIONS_DEFAUT = int(os.environ.get("NUM_QUESTIONS", "5"))
 NB_QUESTIONS_MAX    = 20    # GEN-01 : de 1 à 20 questions par test
 SEUIL_PAR_DEFAUT    = 0.5   # rapports enregistrés avant J1, sans seuil de modèle
+
+# Statuts d'une génération lancée en arrière-plan (table Generation)
+GENERATION_EN_ATTENTE = "en_attente"
+GENERATION_EN_COURS   = "en_cours"
+GENERATION_TERMINEE   = "terminée"
+GENERATION_ERREUR     = "erreur"
 
 @asynccontextmanager
 async def cycle_de_vie(_app):
@@ -148,6 +154,18 @@ def init_db():
         uploade_par_id INTEGER REFERENCES Utilisateur(id),
         date_upload TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS Generation (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        devoir_id INTEGER REFERENCES Devoir(id),
+        document_id INTEGER REFERENCES Document(id),
+        nb_demandees INTEGER NOT NULL,
+        statut TEXT NOT NULL DEFAULT 'en_attente',
+        nb_generees INTEGER,
+        message TEXT,
+        date_demande TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        date_debut TIMESTAMP,
+        date_fin TIMESTAMP
+    );
     """)
     # Migrations : colonnes ajoutées à J1 sur des bases créées avant
     for table, colonne, type_ in (("RapportDetectionIA", "seuil", "REAL"),
@@ -161,6 +179,12 @@ def init_db():
         colonnes = [r[1] for r in c.execute(f"PRAGMA table_info({table})")]
         if colonne not in colonnes:
             c.execute(f"ALTER TABLE {table} ADD COLUMN {colonne} {type_}")
+    # Une génération en arrière-plan ne survit pas à un redémarrage de l'API : on le dit
+    # à l'enseignant au lieu de lui laisser un « en cours » qui ne finira jamais.
+    c.execute("""UPDATE Generation SET statut=?, message=?, date_fin=CURRENT_TIMESTAMP
+                 WHERE statut IN (?, ?)""",
+              (GENERATION_ERREUR, "Interrompue par un redémarrage du serveur — relancez la génération.",
+               GENERATION_EN_ATTENTE, GENERATION_EN_COURS))
     _creer_comptes_demo(c)
     _creer_premier_admin(c)
     con.commit()
@@ -380,12 +404,81 @@ def _enregistrer_pdf(db, nom: str, contenu: bytes, uid: int) -> int:
         (nom, chemin, len(contenu), uid))
     return c.lastrowid
 
+def _ajouter_questions(db, did: int, document_id: int, generees: list[dict]) -> None:
+    """Ajoute les questions générées à la suite de celles du devoir (sans valider la transaction)."""
+    dernier = db.execute("SELECT COALESCE(MAX(numero_ordre), 0) FROM Question WHERE devoir_id=?",
+                         (did,)).fetchone()[0]
+    for i, q in enumerate(generees, dernier + 1):
+        db.execute("""INSERT INTO Question(devoir_id, numero_ordre, enonce, reponse_attendue,
+                      points_attribues, source, bloom, difficulte) VALUES(?,?,?,?,1.0,?,?,?)""",
+                   (did, i, q["question"], q["reponse"],
+                    q.get("source"), q.get("bloom"), q.get("difficulte")))
+    db.execute("UPDATE Devoir SET document_pdf_source=? WHERE id=?", (str(document_id), did))
+
+def _questions_du_devoir(db, did: int) -> list[dict]:
+    return [dict(r) for r in db.execute(
+        "SELECT * FROM Question WHERE devoir_id=? ORDER BY numero_ordre", (did,)).fetchall()]
+
+def _message_echec_generation(e: Exception) -> str:
+    """Message affiché à l'enseignant quand la génération échoue en arrière-plan."""
+    nom = type(e).__name__
+    if isinstance(e, (ConnectionError, TimeoutError)) or "Connect" in nom or "Timeout" in nom:
+        return ("Le service de génération est injoignable ou trop lent pour le moment "
+                f"({nom}) — réessayez plus tard.")
+    return f"Génération impossible : {nom} : {e}"
+
+def _generer_en_arriere_plan(gid: int, did: int, document_id: int,
+                             contenu: bytes, nom: str, nb_questions: int) -> None:
+    """
+    Génération lancée par POST /devoirs/{did}/generer avec arriere_plan=true.
+    Connexion SQLite propre au thread ; aucune transaction n'est ouverte pendant l'appel
+    au modèle (plusieurs minutes), pour ne pas bloquer les autres écritures.
+    """
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    try:
+        con.execute("UPDATE Generation SET statut=?, date_debut=CURRENT_TIMESTAMP WHERE id=?",
+                    (GENERATION_EN_COURS, gid))
+        con.commit()
+        try:
+            generees = services.generer_questions(contenu, nom, nb_questions)
+        except Exception as e:
+            log.exception("Génération en arrière-plan impossible (devoir %s)", did)
+            statut, message, generees = GENERATION_ERREUR, _message_echec_generation(e), []
+        else:
+            if generees:
+                statut, message = GENERATION_TERMINEE, None
+            else:
+                statut = GENERATION_ERREUR
+                message = "Le modèle n'a produit aucune question exploitable — réessayez."
+        if generees:
+            _ajouter_questions(con, did, document_id, generees)
+        con.execute("""UPDATE Generation SET statut=?, nb_generees=?, message=?,
+                       date_fin=CURRENT_TIMESTAMP WHERE id=?""",
+                    (statut, len(generees), message, gid))
+        con.commit()
+    except Exception:
+        log.exception("Suivi de la génération %s impossible", gid)
+    finally:
+        con.close()
+
+def _generation_visible(db, gid: int, u) -> dict:
+    """Une génération, si elle porte sur un devoir de cet enseignant (sinon 404)."""
+    g = db.execute("""SELECT g.* FROM Generation g JOIN Devoir d ON g.devoir_id=d.id
+                      WHERE g.id=? AND d.cree_par_id=?""", (gid, u["id"])).fetchone()
+    if not g:
+        raise HTTPException(404, "Génération introuvable ou accès refusé")
+    return dict(g)
+
 @app.post("/devoirs/{did}/generer")
 def generer_devoir(
     did: int,
+    reponse: Response,
+    taches: BackgroundTasks,
     fichier: UploadFile | None = File(None),
     document_id: int | None = Form(None),
     nb_questions: int = Form(NB_QUESTIONS_DEFAUT),
+    arriere_plan: bool = Form(False),
     u=Depends(enseignant),
     db=Depends(get_db),
 ):
@@ -393,7 +486,11 @@ def generer_devoir(
     Génère les questions d'un devoir à partir d'un cours PDF (pôle Génération).
     Le PDF est soit envoyé (`fichier`), soit déjà déposé (`document_id`).
     Les questions sont ajoutées à la suite de celles du devoir.
-    Route synchrone : la génération (Ollama) prend de quelques secondes à quelques minutes.
+
+    - `arriere_plan=false` (défaut) : route synchrone, la réponse contient les questions.
+      La génération (Ollama) prend de quelques secondes à quelques minutes.
+    - `arriere_plan=true` : réponse immédiate (202) avec `generation_id` ; l'état et les
+      questions se lisent ensuite sur GET /generations/{generation_id}.
     """
     devoir = db.execute("SELECT * FROM Devoir WHERE id=?", (did,)).fetchone()
     if not devoir or devoir["cree_par_id"] != u["id"]:
@@ -420,6 +517,16 @@ def generer_devoir(
     else:
         raise HTTPException(400, "Envoyez un PDF (fichier) ou l'id d'un document déposé (document_id)")
 
+    if arriere_plan:
+        c = db.execute("INSERT INTO Generation(devoir_id, document_id, nb_demandees, statut) VALUES(?,?,?,?)",
+                       (did, document_id, nb_questions, GENERATION_EN_ATTENTE))
+        db.commit()     # le document et la génération existent avant que la tâche ne démarre
+        gid = c.lastrowid
+        taches.add_task(_generer_en_arriere_plan, gid, did, document_id, contenu, nom, nb_questions)
+        reponse.status_code = status.HTTP_202_ACCEPTED
+        return {"generation_id": gid, "devoir_id": did, "document_id": document_id,
+                "statut": GENERATION_EN_ATTENTE}
+
     try:
         generees = services.generer_questions(contenu, nom, nb_questions)
     except Exception as e:
@@ -428,19 +535,27 @@ def generer_devoir(
     if not generees:
         raise HTTPException(502, "Le modèle n'a produit aucune question exploitable — réessayez.")
 
-    dernier = db.execute("SELECT COALESCE(MAX(numero_ordre), 0) FROM Question WHERE devoir_id=?",
-                         (did,)).fetchone()[0]
-    for i, q in enumerate(generees, dernier + 1):
-        db.execute("""INSERT INTO Question(devoir_id, numero_ordre, enonce, reponse_attendue,
-                      points_attribues, source, bloom, difficulte) VALUES(?,?,?,?,1.0,?,?,?)""",
-                   (did, i, q["question"], q["reponse"],
-                    q.get("source"), q.get("bloom"), q.get("difficulte")))
-    db.execute("UPDATE Devoir SET document_pdf_source=? WHERE id=?", (str(document_id), did))
+    _ajouter_questions(db, did, document_id, generees)
     db.commit()
-    questions = [dict(r) for r in db.execute(
-        "SELECT * FROM Question WHERE devoir_id=? ORDER BY numero_ordre", (did,)).fetchall()]
     return {"devoir_id": did, "document_id": document_id,
-            "nb_generees": len(generees), "questions": questions}
+            "nb_generees": len(generees), "questions": _questions_du_devoir(db, did)}
+
+@app.get("/generations/{gid}")
+def get_generation(gid: int, u=Depends(enseignant), db=Depends(get_db)):
+    """État d'une génération lancée en arrière-plan ; une fois terminée, les questions du devoir."""
+    g = _generation_visible(db, gid, u)
+    if g["statut"] == GENERATION_TERMINEE:
+        g["questions"] = _questions_du_devoir(db, g["devoir_id"])
+    return g
+
+@app.get("/devoirs/{did}/generations")
+def list_generations(did: int, u=Depends(enseignant), db=Depends(get_db)):
+    """Générations d'un devoir, de la plus récente à la plus ancienne (reprise après rechargement)."""
+    devoir = db.execute("SELECT cree_par_id FROM Devoir WHERE id=?", (did,)).fetchone()
+    if not devoir or devoir["cree_par_id"] != u["id"]:
+        raise HTTPException(404, "Devoir introuvable ou accès refusé")
+    return [dict(r) for r in db.execute(
+        "SELECT * FROM Generation WHERE devoir_id=? ORDER BY id DESC LIMIT 20", (did,)).fetchall()]
 
 # ─── SOUMISSIONS ────────────────────────────────────────────────────────────────
 @app.get("/soumissions")
