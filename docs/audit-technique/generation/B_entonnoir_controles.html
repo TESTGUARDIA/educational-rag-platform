@@ -1,0 +1,48 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
+<style>
+.corps{display:flex;gap:40px;margin-top:40px;flex:1}
+.gauche{flex:1.15;display:flex;flex-direction:column}
+.droite{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:16px;margin-bottom:24px}
+.etage{display:flex;align-items:center;gap:18px;margin-bottom:16px}
+.barre{height:80px;border-radius:8px;display:flex;align-items:center;padding:0 20px;font-size:36px;font-weight:700;color:#FFFDF8;background:#6D4AE0;flex:none}
+.barre.claire{background:#ECE6FC;color:#1C1B22}
+.libelle{font-size:17px;font-weight:600;line-height:1.35}
+.libelle span{display:block;font-weight:500;color:#55535E;font-size:14.5px}
+.retrait{margin:0 0 16px 0;font-size:15.5px;color:#55535E;display:flex;align-items:center;gap:8px;padding-left:6px}
+.retrait b{color:#1C1B22}
+.tuile{padding:18px 20px;display:flex;flex-direction:column;justify-content:center}
+.tuile .val{font-size:42px;font-weight:700;line-height:1.1}
+.tuile .titre{font-size:16px;font-weight:600;margin-top:6px}
+.tuile .det{font-size:14px;color:#55535E;margin-top:4px;line-height:1.4}
+.analyse{margin-top:auto;margin-bottom:24px;padding:18px 22px;border-left:4px solid #6D4AE0}
+.analyse h3{font-size:17px;font-weight:700;margin-bottom:8px}
+.analyse li{font-size:15.5px;line-height:1.55;margin-left:18px}
+</style></head><body><div class="toile">
+<div class="surtitre">Pôle Génération · Résultats et analyse</div>
+<h1>Ce que les contrôles automatiques arrêtent</h1>
+<div class="sous">Mesure du 8 décembre 2026 sur 3 cours : la dérivée (Exo7), les lois de Newton et la photosynthèse (Wikipédia), 5 questions demandées par cours</div>
+
+<div class="corps">
+ <div class="gauche">
+  <div class="etage"><div class="barre" style="width:560px">29</div><div class="libelle">questions proposées<span>par le modèle</span></div></div>
+  <div class="retrait"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v10M3 8l5 5 5-5" stroke="#55535E" stroke-width="2" fill="none" stroke-linecap="round"/></svg><b>− 13 écartées (45 %)</b> : le passage cité est introuvable dans le cours</div>
+  <div class="etage"><div class="barre" style="width:309px">16</div><div class="libelle">citent un passage<span>retrouvé dans le cours</span></div></div>
+  <div class="retrait"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v10M3 8l5 5 5-5" stroke="#55535E" stroke-width="2" fill="none" stroke-linecap="round"/></svg><b>− 3</b> au-delà du nombre demandé · 0 doublon · 0 sans réponse</div>
+  <div class="etage"><div class="barre" style="width:251px">13</div><div class="libelle">questions gardées<span>13 sur 15 demandées (87 %) · sources : 11 exactes, 2 approchées</span></div></div>
+
+  <div class="analyse boite"><h3>Ce qu'on en tire</h3><ul>
+   <li>Sans le contrôle GEN-02, près d'une question sur deux citerait un passage absent du cours&nbsp;: ce contrôle est indispensable.</li>
+   <li>Le schéma JSON imposé supprime les réponses illisibles : 100 % valides du premier coup.</li>
+   <li>L'ajustement GEN-08 vise à faire baisser ce taux de rejet, donc le temps perdu à générer.</li></ul></div>
+ </div>
+
+ <div class="droite">
+  <div class="tuile boite"><div class="val">17 / 17</div><div class="titre">JSON valide du premier coup</div><div class="det">appels au modèle · schéma imposé (<span style="white-space:nowrap">GEN-01</span>)</div></div>
+  <div class="tuile boite"><div class="val">45 %</div><div class="titre">sources introuvables, écartées</div><div class="det">citation vérifiée mot pour mot (GEN-02)</div></div>
+  <div class="tuile boite"><div class="val">8 / 9</div><div class="titre">thèmes du cours couverts</div><div class="det">répartition BERTopic (GEN-06)</div></div>
+  <div class="tuile boite"><div class="val">44 / 44</div><div class="titre">formules LaTeX rendues</div><div class="det">autre mesure du 8/12 : dérivée, intégrales, Newton (GEN-03)</div></div>
+  <div class="tuile boite" style="grid-column:span 2"><div class="val">≈ 2 min</div><div class="titre">par question gardée, sur processeur (portable sans GPU)</div><div class="det">Cible ENF-04 : 5 questions en 2 min au plus sur la machine de référence (GPU de 8 Go) · d'où la génération en tâche de fond</div></div>
+ </div>
+</div>
+<div class="note">Mesure de mise au point avec <b>llama3.2:3b</b> (petit modèle de test) sur un portable sans GPU, par <i>scripts/mesurer_generation.py</i>. Le modèle cible qwen2.5:7b, puis le modèle ajusté, seront mesurés de la même façon sur GPU. Petit échantillon : ordres de grandeur, pas des résultats définitifs.</div>
+</div></body></html>

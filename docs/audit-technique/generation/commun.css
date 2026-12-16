@@ -1,0 +1,15 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#FFFDF8;font-family:Montserrat,sans-serif;color:#1C1B22;font-variant-numeric:tabular-nums}
+.toile{width:1600px;height:900px;padding:52px 60px;display:flex;flex-direction:column;background:#FFFDF8}
+.surtitre{font-size:15px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6D4AE0}
+h1{font-size:34px;font-weight:700;margin:6px 0 6px}
+.sous{font-size:18px;color:#55535E;font-weight:500}
+.boite{background:#FFFDF8;border:1px solid #E3DDD1;border-radius:8px}
+.puce{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.code{background:#ECE6FC;color:#1C1B22}
+.plein{background:#6D4AE0;color:#FFFDF8}
+.contour{border:1.5px solid #6D4AE0;color:#5638C4;background:#FFFDF8}
+.attente{border:1.5px dashed #55535E;color:#55535E;background:#FFFDF8}
+.gris{color:#55535E}
+.note{font-size:14px;color:#55535E;line-height:1.45}

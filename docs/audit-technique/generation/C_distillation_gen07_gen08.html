@@ -1,0 +1,61 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
+<style>
+.ligne{display:flex;align-items:stretch;gap:0;margin-top:34px}
+.etiq{width:150px;flex:none;display:flex;flex-direction:column;justify-content:center;padding-right:16px}
+.etiq b{font-size:24px;font-weight:700;color:#6D4AE0}
+.etiq span{font-size:15px;color:#55535E;font-weight:500;line-height:1.35;margin-top:4px}
+.etape{flex:1;padding:18px 18px 16px;display:flex;flex-direction:column;gap:8px;min-height:178px}
+.etape h3{font-size:19px;font-weight:700}
+.etape p{font-size:15.5px;line-height:1.45;color:#1C1B22}
+.etape p.gris{color:#55535E}
+.etape .bas{margin-top:auto;padding-top:4px}
+.fleche{width:38px;flex:none;display:flex;align-items:center;justify-content:center}
+.lien{display:flex;margin:10px 0 0 150px;align-items:center;gap:10px;font-size:15px;color:#55535E}
+.materiel{margin-top:34px;padding:18px 20px;display:flex;gap:18px;align-items:stretch}
+.materiel .titre{width:132px;flex:none;font-size:19px;font-weight:700;display:flex;align-items:center}
+.mach{flex:1;padding:14px 16px;border-radius:8px;border:1px solid #E3DDD1}
+.mach h4{font-size:16.5px;font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mach p{font-size:14.5px;color:#55535E;line-height:1.4}
+.legende{display:flex;gap:18px;align-items:center;margin-top:auto;font-size:14px;color:#55535E}
+.legende div{display:flex;gap:6px;align-items:center}
+</style></head><body><div class="toile">
+<div class="surtitre">Pôle Génération · Feuille de route</div>
+<h1>GEN-07 et GEN-08 : apprendre au modèle local à mieux générer</h1>
+<div class="sous">Un grand modèle « enseignant » produit les exemples, on garde les bons, puis on ajuste un modèle de 7 milliards de paramètres</div>
+
+<div class="ligne">
+ <div class="etiq"><b>GEN-07</b><span>Dataset<br>≥ 10 000 paires</span></div>
+ <div class="etape boite"><h3>Corpus de cours</h3><p>143 cours libres de droits, 8 domaines, 4 292 sections</p><div class="bas"><span class="puce plein">Prêt</span></div></div>
+ <div class="fleche"><svg width="30" height="16"><path d="M2 8h22M18 3l6 5-6 5" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div class="etape boite"><h3>Modèle enseignant</h3><p>qwen3:30b-a3b génère questions, réponses et passages cités</p><div class="bas"><span class="puce attente">Attend le GPU</span></div></div>
+ <div class="fleche"><svg width="30" height="16"><path d="M2 8h22M18 3l6 5-6 5" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div class="etape boite"><h3>Filtres</h3><p>Mêmes contrôles que le site : JSON valide, source retrouvée, doublons écartés</p><div class="bas"><span class="puce plein">Codé</span></div></div>
+ <div class="fleche"><svg width="30" height="16"><path d="M2 8h22M18 3l6 5-6 5" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div class="etape boite"><h3>Dataset</h3><p>≥&nbsp;10&nbsp;000 paires, fiche descriptive, 5&nbsp;% relus à la main, découpage 80/10/10 par cours</p><div class="bas"><span class="puce contour">À lancer · ≈ 20 h</span></div></div>
+</div>
+
+<div class="lien"><svg width="20" height="26"><path d="M10 2v18M5 15l5 6 5-6" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>le dataset sert à l'entraînement</div>
+
+<div class="ligne" style="margin-top:6px">
+ <div class="etiq"><b>GEN-08</b><span>Modèle ajusté<br>et comparé</span></div>
+ <div class="etape boite"><h3>Ajustement QLoRA</h3><p>Qwen2.5-7B-Instruct, poids en 4 bits, adaptateurs r&nbsp;=&nbsp;16 : tient dans 8 Go de mémoire GPU</p><div class="bas"><span class="puce contour">Script prêt</span></div></div>
+ <div class="fleche"><svg width="30" height="16"><path d="M2 8h22M18 3l6 5-6 5" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div class="etape boite"><h3>Import dans Ollama</h3><p>Modèle « testguard-gen08 », utilisable par le site sans changer le code</p><div class="bas"><span class="puce contour">Procédure écrite</span></div></div>
+ <div class="fleche"><svg width="30" height="16"><path d="M2 8h22M18 3l6 5-6 5" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div class="etape boite" style="flex:1.45"><h3>Banc de comparaison à l'aveugle</h3><p>Contre qwen2.5:7b sans ajustement : au moins 50 productions notées sans savoir quel modèle les a écrites. Critères : taux d'acceptation (intervalle de confiance à 95&nbsp;%) et écart de difficulté ≤&nbsp;1,1 niveau</p><div class="bas"><span class="puce plein">Prêt</span></div></div>
+</div>
+
+<div class="materiel boite">
+ <div class="titre">Où calculer</div>
+ <div class="mach"><h4>Serveur indi (CRIStAL) <span class="puce attente">Écarté</span></h4><p>48 cœurs, 128 Go de mémoire, mais pas de GPU : trop lent pour générer 10 000 paires ou entraîner</p></div>
+ <div class="mach" style="border-color:#6D4AE0"><h4>RTX 5060 d'un membre <span class="puce plein">Prévu</span></h4><p>8 Go de mémoire GPU : suffisant en 4 bits, consignes pas à pas déjà rédigées</p></div>
+ <div class="mach"><h4>Kaggle, GPU T4 <span class="puce contour">Secours</span></h4><p>16 Go, gratuit avec un quota d’heures par semaine : possible pour l'ajustement si la 5060 n'est pas disponible</p></div>
+</div>
+
+<div class="legende">
+ <div><span class="puce plein">Prêt</span> fait et testé</div>
+ <div><span class="puce contour">Script prêt</span> écrit, pas encore exécuté</div>
+ <div><span class="puce attente">Attend le GPU</span> bloqué</div>
+ <div style="margin-left:auto">État au 16 décembre 2026</div>
+</div>
+</div></body></html>
