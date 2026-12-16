@@ -13,30 +13,30 @@ Branches lues :
 
 ## Place des schémas dans la présentation
 
-Numérotation de la présentation au 16/12 après l'ajout des schémas (57 diapositives). La
-grille d'audit (diapo 40) renvoie à ces numéros.
+Numérotation de la présentation au 16/12, après la réorganisation du plan (65 diapositives).
+La grille d'audit (diapo 41) renvoie à ces numéros.
 
-| Schéma | Diapo | Partie | Remarque |
+| Schéma | Titre affiché sur la diapo | Diapo | Partie |
 |---|---|---|---|
-| A · Pipeline de génération | 18 | corps | remplace l'ancien pipeline |
-| B · Entonnoir des contrôles | 19 | corps | nouvelle diapo ; les suivantes sont décalées d'un rang |
-| D1 · Architecture de déploiement | 44 | annexe | remplace l'ancienne annexe « Déploiement » |
-| D2 · Séquence « Générer » | 45 | annexe | nouvelle |
-| D3 · Le moteur de génération | 46 | annexe | nouvelle |
-| D4 · Lire le cours PDF | 47 | annexe | nouvelle |
-| D5 · Le modèle de données | 48 | annexe | nouvelle |
-| D6 · Les choix techniques | 49 | annexe | nouvelle |
-| D7 · Qualité et robustesse | 50 | annexe | nouvelle |
-| D8 · Prototype de problèmes de maths | 51 | annexe | remplace l'ancienne annexe « Banc d'essai » |
-| C · GEN-07 et GEN-08 | 52 | annexe | nouvelle |
+| A · Pipeline de génération | Pôle Génération : du cours aux questions | 15 | corps |
+| B · Entonnoir des contrôles | Pôle Génération : les contrôles | 16 | corps |
+| D1 · Architecture de déploiement | Pôle Génération : le déploiement | 52 | annexe |
+| D2 · Séquence « Générer » | Pôle Génération : le clic « Générer » | 53 | annexe |
+| D3 · Le moteur de génération | Pôle Génération : le moteur | 54 | annexe |
+| D4 · Lire le cours PDF | Pôle Génération : lire le cours PDF | 55 | annexe |
+| D5 · Le modèle de données | Pôle Génération : le modèle de données | 56 | annexe |
+| D6 · Les choix techniques | Pôle Génération : les briques choisies | 57 | annexe |
+| D7 · Qualité et robustesse | Pôle Génération : la qualité | 58 | annexe |
+| D8 · Prototype de problèmes de maths | Pôle Génération : les problèmes de maths | 59 | annexe |
+| C · GEN-07 et GEN-08 | Pôle Génération : GEN-07 et GEN-08 | 60 | annexe |
 
-Les notes de A (diapo 18) sont celles de la présentation, écrites avant ces schémas. B et C
+Les notes de A (diapo 15) sont celles de la présentation, écrites avant ces schémas. B et C
 ont leurs notes juste après ; D1 à D8 suivent. Les mêmes textes sont dans les notes de
 l'orateur de la présentation.
 
 ---
 
-## B : Ce que les contrôles automatiques arrêtent, diapo 19 (`B_entonnoir_controles`)
+## B : Ce que les contrôles automatiques arrêtent, diapo 16 (`B_entonnoir_controles`)
 
 **Notes de l'orateur**
 
@@ -54,7 +54,7 @@ absent du cours.
 Mesure faite avec llama3.2:3b sur un portable sans GPU : ce sont des ordres de grandeur.
 qwen2.5:7b, puis le modèle ajusté, seront mesurés de la même façon sur GPU.
 
-## C : GEN-07 et GEN-08, diapo 52 (`C_distillation_gen07_gen08`)
+## C : GEN-07 et GEN-08, diapo 60 (`C_distillation_gen07_gen08`)
 
 **Notes de l'orateur**
 
@@ -76,7 +76,7 @@ d'un membre, avec Kaggle en secours.
 
 ---
 
-## D1 : Architecture de déploiement, diapo 44 (`D1_architecture_deploiement`)
+## D1 : Architecture de déploiement, diapo 52 (`D1_architecture_deploiement`)
 
 **Notes de l'orateur**
 
@@ -100,7 +100,7 @@ n'a pas Ollama installé.
 | Conteneur Ollama optionnel (PR #102) | `docker-compose.yml` (profil `ollama`), `docker-compose.gpu.yml` |
 | Téléchargement et empreinte SHA-256 des poids | `scripts/telecharger_modeles.py`, `scripts/modeles.json` |
 
-## D2 : Séquence « Générer », diapo 45 (`D2_sequence_generer`)
+## D2 : Séquence « Générer », diapo 53 (`D2_sequence_generer`)
 
 **Notes de l'orateur**
 
@@ -123,7 +123,7 @@ restée « en_cours » passe en « erreur » et l'enseignant peut la relancer.
 | Génération elle-même | `src/api/rag.py` |
 | Tests | `tests/test_generation_arriere_plan.py` (10 tests) |
 
-## D3 : Le moteur de génération, diapo 46 (`D3_moteur_generation`)
+## D3 : Le moteur de génération, diapo 54 (`D3_moteur_generation`)
 
 **Notes de l'orateur**
 
@@ -148,7 +148,7 @@ relancé une fois, à température 0,7.
 | Réglages | `.env.example` (`SECTION_CHAR_SIZE`, `OLLAMA_NUM_CTX`, `NUM_QUESTIONS`) |
 | Tests | `tests/test_generation_controles.py` (18), `tests/test_generation_parsing.py` (13), `tests/test_gen05_niveaux.py` (20), `tests/test_gen06_themes.py` (14) |
 
-## D4 : Lire le cours PDF, diapo 47 (`D4_extraction_pdf`)
+## D4 : Lire le cours PDF, diapo 55 (`D4_extraction_pdf`)
 
 **Notes de l'orateur**
 
@@ -159,7 +159,7 @@ page est lue avec la taille de police de chaque ligne, ce qui permet de retrouve
 Une page numérisée passe par Tesseract, en français et en anglais. La langue est détectée en
 comptant les mots-outils : 100 % de réussite sur 500 extraits, pour une cible de 98 %. La
 limite connue concerne les formules des cours rédigés sous Word ; elle est traitée par le
-prototype du schéma D8 (diapo 51).
+prototype du schéma D8 (diapo 59).
 
 **Fichiers du code**
 
@@ -172,7 +172,7 @@ prototype du schéma D8 (diapo 51).
 | Mesure de la langue | `scripts/mesurer_langue.py` |
 | Tests | `tests/test_extraction_pdf.py` (12), `tests/test_ing04_05.py` (29) |
 
-## D5 : Le modèle de données, diapo 48 (`D5_modele_donnees`)
+## D5 : Le modèle de données, diapo 56 (`D5_modele_donnees`)
 
 **Notes de l'orateur**
 
@@ -192,7 +192,7 @@ reste en brouillon (`publie = 0`) tant que l'enseignant n'a pas relu et publié 
 | Écriture des questions générées (numérotées à la suite des existantes) | `src/web/back/main.py` |
 | Colonne `publie` et relecture (GEN-04, PR #89) | `src/web/back/main.py`, `src/web/index.html` |
 
-## D6 : Les choix techniques, diapo 49 (`D6_choix_techniques`)
+## D6 : Les choix techniques, diapo 57 (`D6_choix_techniques`)
 
 **Notes de l'orateur**
 
@@ -217,7 +217,7 @@ qwen2.5:7b. qwen2.5:7b n'a pas encore été mesuré.
 | KaTeX 0.16.47 embarqué | `src/web/index.html` (PR #94) |
 | PyTorch CPU, images | `Dockerfile.api`, `Dockerfile.frontend`, `docker-compose.yml` |
 
-## D7 : Qualité et robustesse, diapo 50 (`D7_qualite_robustesse`)
+## D7 : Qualité et robustesse, diapo 58 (`D7_qualite_robustesse`)
 
 **Notes de l'orateur**
 
@@ -242,7 +242,7 @@ bornés. Ainsi, le site reste disponible même quand le modèle est arrêté.
 | Healthchecks, journaux, profil Ollama (PR #102) | `docker-compose.yml`, `docker-compose.gpu.yml` |
 | Résolution DNS toutes les 10 s (PR #102) | `nginx.conf` |
 
-## D8 : Prototype de problèmes de maths, diapo 51 (`D8_prototype_problemes`)
+## D8 : Prototype de problèmes de maths, diapo 59 (`D8_prototype_problemes`)
 
 **Notes de l'orateur**
 
