@@ -1,0 +1,203 @@
+# Notes de l'orateur : diapositives D1 à D8 (pôle Génération)
+
+Préparé pour l'audit technique du 17/12. Chaque diapositive a un fichier HTML (source) et
+une capture PNG de 1600 × 900 (échelle ×2) dans ce dossier. Les chiffres viennent du code,
+des mesures du 08/12 ou de `docs/donnees.md` ; ce qui n'est pas mesuré est écrit « à mesurer ».
+
+Branches lues :
+
+- `feature/generation-arriere-plan` (PR #101), qui contient aussi les PR précédentes du pôle ;
+- `feature/robustesse-deploiement` (PR #102) ;
+- `feature/gen-03` (PR #94) ;
+- `feature/generation-problemes`.
+
+---
+
+## D1 : Architecture de déploiement (`D1_architecture_deploiement`)
+
+**Notes de l'orateur**
+
+Le site tourne dans deux conteneurs Docker : Nginx, qui sert la page et relaie les appels
+`/api/`, et l'API FastAPI, qui n'est pas exposée directement. Le modèle de langage tourne
+dans Ollama, sur la machine hôte, avec qwen2.5:7b ; aucun cours ni aucune copie ne part vers
+un service extérieur (ENF-01). Les données vivent dans trois volumes : la base SQLite, les
+PDF déposés et le cache des modèles Hugging Face (≈ 3 Go), donc un redémarrage ne perd rien.
+La PR #102 ajoute un conteneur Ollama optionnel (profil « ollama ») pour une machine qui
+n'a pas Ollama installé.
+
+**Fichiers du code**
+
+| Élément | Fichier |
+|---|---|
+| Conteneurs, volumes, ports | `docker-compose.yml` |
+| Image de l'API (Tesseract, PyTorch CPU, modèles spaCy) | `Dockerfile.api` |
+| Image du site | `Dockerfile.frontend` |
+| Relais `/api/`, 25 Mo, 600 s, résolution DNS | `nginx.conf` |
+| Modèle et adresse d'Ollama | `.env.example` (`OLLAMA_MODEL`, `OLLAMA_BASE_URL`) |
+| Conteneur Ollama optionnel (PR #102) | `docker-compose.yml` (profil `ollama`), `docker-compose.gpu.yml` |
+| Téléchargement et empreinte SHA-256 des poids | `scripts/telecharger_modeles.py`, `scripts/modeles.json` |
+
+## D2 : Séquence « Générer » (`D2_sequence_generer`)
+
+**Notes de l'orateur**
+
+Quand l'enseignant clique « Générer », l'API contrôle le PDF et le devoir, enregistre le
+document et une ligne `Generation` « en_attente », puis répond tout de suite par un `202` avec
+l'identifiant de la génération. La génération tourne ensuite en tâche de fond. Elle appelle
+le modèle section par section, ce qui prend plusieurs minutes. Pendant ce temps, le navigateur
+demande l'état toutes les 3 secondes. Si Ollama est injoignable, la génération passe
+en « erreur » avec un message clair, sans erreur 500. Si le serveur redémarre, une génération
+restée « en_cours » passe en « erreur » et l'enseignant peut la relancer.
+
+**Fichiers du code**
+
+| Élément | Fichier |
+|---|---|
+| Route `POST /devoirs/{id}/generer`, paramètre `arriere_plan` | `src/web/back/main.py` |
+| Tâche de fond, table `Generation`, `GET /generations/{gid}` | `src/web/back/main.py` |
+| Historique `GET /devoirs/{id}/generations` | `src/web/back/main.py` |
+| Interrogation toutes les 3 s, affichage pour relecture | `src/web/index.html` |
+| Génération elle-même | `src/api/rag.py` |
+| Tests | `tests/test_generation_arriere_plan.py` (10 tests) |
+
+## D3 : Le moteur de génération (`D3_moteur_generation`)
+
+**Notes de l'orateur**
+
+Le moteur ne fait pas de recherche dans le cours : il couvre tout le cours, section par
+section, en sections de 1 800 caractères au plus qui suivent les titres. BERTopic repère les
+thèmes du cours (8 au plus), et chaque thème reçoit au moins une question, placée dans la
+section où il pèse le plus. Pour chaque section, le modèle reçoit une consigne dans la langue
+du cours et doit répondre selon un schéma JSON imposé, à température 0,2. Ensuite viennent
+les contrôles automatiques : la source doit être une citation retrouvée dans la section, et
+les doublons (similarité ≥ 0,85) sont retirés. Si la réponse est illisible, le modèle est
+relancé une fois, à température 0,7.
+
+**Fichiers du code**
+
+| Élément | Fichier |
+|---|---|
+| Découpage (`decouper_sections`), consigne (`_build_prompt`) | `src/api/rag.py` |
+| Appel (`_demander`, `_llm`, `schema_questions`), lecture (`_parse_model_response`) | `src/api/rag.py` |
+| Contrôles (`_valider`, `verifier_source`), doublons (`_sans_doublons`) | `src/api/rag.py` |
+| Bloom et difficulté (repli sur le verbe) | `src/api/rag.py` (`BLOOM`, `DIFFICULTES`, `_VERBES_BLOOM`) |
+| Thèmes (`detecter_themes`) et répartition | `src/api/themes.py`, `rag.repartir_par_themes` |
+| Réglages | `.env.example` (`SECTION_CHAR_SIZE`, `OLLAMA_NUM_CTX`, `NUM_QUESTIONS`) |
+| Tests | `tests/test_generation_controles.py` (18), `tests/test_generation_parsing.py` (13), `tests/test_gen05_niveaux.py` (20), `tests/test_gen06_themes.py` (14) |
+
+## D4 : Lire le cours PDF (`D4_extraction_pdf`)
+
+**Notes de l'orateur**
+
+Le modèle ne voit jamais le PDF : il reçoit un texte nettoyé et structuré en Markdown. À
+l'import, le fichier passe six contrôles : vraie signature PDF, 20 Mo et 300 pages au plus,
+pas de mot de passe, et un PDF tout en image est refusé si l'OCR n'est pas installé. Chaque
+page est lue avec la taille de police de chaque ligne, ce qui permet de retrouver les titres.
+Une page numérisée passe par Tesseract, en français et en anglais. La langue est détectée en
+comptant les mots-outils : 100 % de réussite sur 500 extraits, pour une cible de 98 %. La
+limite connue concerne les formules des cours rédigés sous Word ; elle est traitée par le
+prototype de la diapositive 8.
+
+**Fichiers du code**
+
+| Élément | Fichier |
+|---|---|
+| Contrôles à l'import (`verifier_pdf`) | `src/api/extraction.py` |
+| Extraction, OCR, titres, nettoyage (`extraire_texte`) | `src/api/extraction.py` |
+| Langue (`detecter_langue`) et lemmes (`lemmes`) | `src/api/nlp.py` |
+| Installation de Tesseract et des modèles spaCy | `Dockerfile.api` |
+| Mesure de la langue | `scripts/mesurer_langue.py` |
+| Tests | `tests/test_extraction_pdf.py` (12), `tests/test_ing04_05.py` (29) |
+
+## D5 : Le modèle de données (`D5_modele_donnees`)
+
+**Notes de l'orateur**
+
+Les données sont dans SQLite, sans ORM : les tables sont créées au démarrage de l'API et les
+colonnes nouvelles sont ajoutées par migration, sans perdre les bases existantes. Un devoir a
+plusieurs questions ; chaque question garde sa source dans le cours, son niveau de Bloom et
+sa difficulté. La table `Generation`, ajoutée par la PR #101, suit chaque demande : statut,
+nombre demandé et obtenu, message d'erreur et trois dates, donc la durée réelle. Un devoir
+reste en brouillon (`publie = 0`) tant que l'enseignant n'a pas relu et publié ses questions
+(GEN-04).
+
+**Fichiers du code**
+
+| Élément | Fichier |
+|---|---|
+| Création des tables et migrations (`init_db`) | `src/web/back/main.py` |
+| Écriture des questions générées (numérotées à la suite des existantes) | `src/web/back/main.py` |
+| Colonne `publie` et relecture (GEN-04, PR #89) | `src/web/back/main.py`, `src/web/index.html` |
+
+## D6 : Les choix techniques (`D6_choix_techniques`)
+
+**Notes de l'orateur**
+
+Chaque brique a été choisie pour tourner sur le serveur de l'école, sans GPU et sans service
+extérieur. Ollama permet de changer de modèle avec une seule variable. Le schéma JSON imposé
+au modèle a donné 17 réponses lisibles sur 17 du premier coup lors de la mesure du 08/12.
+Pour les thèmes, on garde BERTopic mais avec un k-moyennes, parce qu'un cours n'a que
+quelques dizaines de paragraphes et qu'UMAP et HDBSCAN y sont instables. Point de vigilance :
+le modèle par défaut écrit dans le code est llama3.1:8b, et c'est `.env.example` qui choisit
+qwen2.5:7b. qwen2.5:7b n'a pas encore été mesuré.
+
+**Fichiers du code**
+
+| Élément | Fichier |
+|---|---|
+| Dépendances Python et leurs raisons | `requirements.txt` |
+| Ollama, LangChain, découpage | `src/api/rag.py` |
+| BERTopic, k-moyennes, modèle de phrases | `src/api/themes.py` |
+| spaCy | `src/api/nlp.py` |
+| PyMuPDF, Tesseract | `src/api/extraction.py`, `Dockerfile.api` |
+| FastAPI, SQLite, JWT, bcrypt | `src/web/back/main.py` |
+| KaTeX 0.16.47 embarqué | `src/web/index.html` (PR #94) |
+| PyTorch CPU, images | `Dockerfile.api`, `Dockerfile.frontend`, `docker-compose.yml` |
+
+## D7 : Qualité et robustesse (`D7_qualite_robustesse`)
+
+**Notes de l'orateur**
+
+La branche de la PR #101 compte 208 tests automatiques, dont 116 pour la génération et la
+lecture du cours. À chaque envoi de code, GitHub lance les tests et gitleaks, qui cherche des
+secrets dans tout l'historique. Lancés le 16/12 sur un poste sans GPU, les tests donnent
+198 réussis, 9 sautés parce que des dépendances lourdes manquent, et 1 échec : un test de
+lemme qui devrait être sauté quand spaCy n'a pas son modèle. La branche robustesse
+(PR #102) passe ses 119 tests. Elle ajoute `/sante`, les healthchecks Docker et des journaux
+bornés. Ainsi, le site reste disponible même quand le modèle est arrêté.
+
+**Fichiers du code**
+
+| Élément | Fichier |
+|---|---|
+| Intégration continue (pytest, gitleaks) | `.github/workflows/ci.yml`, `.gitleaksignore` |
+| Tests | `tests/` (12 fichiers sur la PR #101) |
+| Test en échec | `tests/test_gen06_themes.py::test_lemmes_des_mots_de_trois_lettres_au_moins` |
+| Scripts de mesure | `scripts/mesurer_generation.py`, `scripts/mesurer_langue.py`, `scripts/accord_gen05.py`, `scripts/mesurer_formules.py` (PR #94) |
+| `GET /sante` (PR #102) | `src/web/back/main.py` (`sante`) |
+| Healthchecks, journaux, profil Ollama (PR #102) | `docker-compose.yml`, `docker-compose.gpu.yml` |
+| Résolution DNS toutes les 10 s (PR #102) | `nginx.conf` |
+
+## D8 : Prototype de problèmes de maths (`D8_prototype_problemes`)
+
+**Notes de l'orateur**
+
+Au-delà des questions de cours, le pôle prépare la génération d'un problème en plusieurs
+questions, avec corrigé et barème. Ce n'est pas encore branché au site : c'est un banc
+d'essai. Le cours est lu page par page en image par un modèle de vision, parce que la couche
+texte des cours Word abîme les formules. Le modèle rédige le problème en déclarant chaque
+résultat du corrigé sous forme d'expression ; SymPy et mpmath recalculent ces résultats pour
+plusieurs valeurs de n, et aucun code venant du modèle n'est exécuté. Le banc compare
+5 configurations sur 8 cas de test, notées à l'aveugle par un enseignant. Ses résultats sont
+encore à mesurer : il faut une carte graphique.
+
+**Fichiers du code**
+
+| Élément | Fichier (branche `feature/generation-problemes`) |
+|---|---|
+| Lecture par vision, cache par page | `src/generation/problemes/extraction.py`, `ollama.py` |
+| Fiches de notions | `src/generation/problemes/analyse.py` |
+| Plan, rédaction, résolution indépendante, correction, relecture | `src/generation/problemes/generation.py` |
+| Vérification numérique (liste blanche, 30 chiffres) | `src/generation/problemes/verification.py` |
+| Ligne de commande | `src/generation/problemes/__main__.py`, `README.md` |
+| Banc de mesure (cas, configurations, grille) | `src/generation/banc/` (`cas.json`, `configs.json`, `GRILLE.md`, `LANCER_SUR_PC_GPU.md`) |

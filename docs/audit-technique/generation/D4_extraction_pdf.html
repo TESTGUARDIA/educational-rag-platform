@@ -1,0 +1,73 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
+<style>
+.corps{display:flex;gap:20px;margin-top:26px;margin-bottom:20px;align-items:stretch;flex:1}
+.col{padding:22px 22px 20px;display:flex;flex-direction:column}
+.col h3{font-size:20px;font-weight:700;margin-bottom:2px}
+.col .fn{font-size:14px;font-weight:600;color:#5638C4;margin-bottom:14px}
+.ctl{list-style:none;font-size:16px;line-height:1.4}
+.ctl li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #E3DDD1}
+.ctl li:first-child{border-top:none}
+.ctl .x{flex-shrink:0;width:20px;height:20px;border-radius:6px;background:#ECE6FC;color:#5638C4;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.etapes{display:flex;flex-direction:column;gap:12px;flex:1;justify-content:space-between}
+.etp{display:flex;gap:14px;align-items:flex-start;padding:14px 16px}
+.num{width:26px;height:26px;border-radius:50%;background:#6D4AE0;color:#FFFDF8;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.etp b{display:block;font-size:17px;margin-bottom:2px}
+.etp span{font-size:15.5px;line-height:1.4;color:#1C1B22}
+.ocr{border:1.5px solid #6D4AE0;background:#ECE6FC}
+.lst{list-style:none;font-size:16px;line-height:1.45}
+.lst li{padding-left:14px;position:relative;margin-bottom:12px}
+.lst li:before{content:"";position:absolute;left:0;top:9px;width:6px;height:6px;border-radius:50%;background:#6D4AE0}
+.chiffre{font-size:64px;font-weight:700;color:#6D4AE0;line-height:1;margin:auto 0 6px}
+.pied{margin-top:auto;display:flex;gap:16px}
+.pied .boite{padding:13px 18px;font-size:15px;line-height:1.45;flex:1}
+.pied b{font-weight:700}
+</style></head><body><div class="toile">
+<div class="surtitre">Pôle Génération · Fonctionnement technique 4/8</div>
+<h1>Lire le cours PDF : src/api/extraction.py et nlp.py</h1>
+<div class="sous">Le modèle ne voit jamais le PDF : il reçoit un texte nettoyé, structuré en Markdown, dans la langue détectée</div>
+
+<div class="corps">
+ <div class="col boite" style="width:380px">
+  <h3>1. Contrôle à l'import</h3><div class="fn">verifier_pdf · ING-01</div>
+  <ul class="ctl">
+   <li><span class="x">1</span><span>Signature <b>%PDF-</b> : un .docx renommé est refusé</span></li>
+   <li><span class="x">2</span><span>20&nbsp;Mo au plus</span></li>
+   <li><span class="x">3</span><span>Ouverture réelle : PDF illisible ou endommagé refusé</span></li>
+   <li><span class="x">4</span><span>PDF protégé par un mot de passe refusé</span></li>
+   <li><span class="x">5</span><span>De 1 à 300&nbsp;pages</span></li>
+   <li><span class="x">6</span><span>Tout en image sans OCR installé : refusé, plutôt qu'un cours vide</span></li>
+  </ul>
+  <div class="note" style="margin-top:auto;font-size:14.5px">Chaque refus renvoie à l'enseignant un message clair (erreur 400). Le fichier est stocké sous un nom tiré au hasard.</div>
+ </div>
+
+ <div class="col boite" style="width:560px">
+  <h3>2. Extraction structurée, page par page</h3><div class="fn">extraire_texte · PyMuPDF · ING-02, ING-03, ING-04</div>
+  <div class="etapes">
+   <div class="etp boite"><div class="num">a</div><div><b>Couche texte de la page</b><span>chaque ligne avec sa taille de police, sa graisse et sa position</span></div></div>
+   <div class="etp ocr" style="border-radius:8px"><div class="num">b</div><div><b>Page numérisée : OCR</b><span>moins de 20 caractères de texte et une image → Tesseract, français + anglais, 300&nbsp;ppp</span></div></div>
+   <div class="etp boite"><div class="num">c</div><div><b>Structure conservée</b><span>police ≥ 1,15 × le corps du texte → titre <b style="display:inline">#</b>, <b style="display:inline">##</b>, <b style="display:inline">###</b> ; intertitre en gras ; puces → «&nbsp;-&nbsp;»</span></div></div>
+   <div class="etp boite"><div class="num">d</div><div><b>Nettoyage</b><span>Unicode NFKC (ligatures), caractères parasites, césures recollées, numéros de page, en-têtes et pieds de page répétés sur au moins 3&nbsp;pages</span></div></div>
+  </div>
+ </div>
+
+ <div class="col boite" style="flex:1">
+  <h3>3. Langue et lemmes</h3><div class="fn">nlp.py · ING-05</div>
+  <ul class="lst">
+   <li>Langue : mots-outils français et anglais comptés, lettres accentuées, URL et DOI ignorés</li>
+   <li>Sans modèle : instantané</li>
+   <li>Un cours en anglais donne des questions en anglais</li>
+   <li>Lemmes spaCy (fr_core_news_md, en_core_web_sm) pour les mots-clés des thèmes et les doublons</li>
+   <li>Texte qui ne départage pas (formules seules) : français par défaut</li>
+   <li>spaCy absent : découpage simple en mots, sans lemmes, avec un avertissement dans les journaux</li>
+  </ul>
+  <div class="boite" style="padding:10px 14px;font-size:15px;margin-top:4px;background:#ECE6FC;border-color:#ECE6FC">Exemple de lemme : «&nbsp;dérivées&nbsp;» → «&nbsp;dérivée&nbsp;»</div>
+  <div class="chiffre">100&nbsp;%</div>
+  <div class="note" style="font-size:14.5px">de langue juste sur 500 extraits fr / en (cible ≥ 98&nbsp;%), mesuré par scripts/mesurer_langue.py</div>
+ </div>
+</div>
+
+<div class="pied">
+ <div class="boite"><b>Limite connue.</b> Dans un cours rédigé sous Word, la couche texte rend mal les formules. Le banc d'essai teste une lecture par un modèle de vision (diapositive 8).</div>
+ <div class="boite"><b>Testé.</b> 12 tests sur des PDF fabriqués (faux PDF, protégé, trop gros, en-têtes, césures, titres, listes) et 29 tests pour l'OCR et la langue.</div>
+</div>
+</div></body></html>

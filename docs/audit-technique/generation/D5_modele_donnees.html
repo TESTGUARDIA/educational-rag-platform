@@ -1,0 +1,128 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
+<style>
+.scene{position:relative;margin-top:26px;height:620px}
+.tab{position:absolute;border:1px solid #E3DDD1;border-radius:8px;background:#FFFDF8;overflow:hidden}
+.tab.cle{border:1.5px solid #6D4AE0}
+.tab .nom{background:#ECE6FC;padding:10px 14px;font-size:17px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}
+.tab.cle .nom{background:#6D4AE0;color:#FFFDF8}
+.tab .nom small{font-size:12px;font-weight:600;opacity:.85}
+.tab .ligne{display:flex;justify-content:space-between;gap:10px;padding:7px 14px;font-size:14.5px;border-top:1px solid #E3DDD1}
+.tab .ligne i{font-style:normal;color:#55535E;font-size:13.5px;text-align:right}
+.tab .pk{font-weight:700}
+.tab .fk{color:#5638C4;font-weight:600}
+.tab .neuf{background:#F6F2FE}
+.tab.gris{color:#55535E}
+.tab.gris .nom{background:#F3F0EA}
+.tab.gris .fk{color:#55535E}
+svg.traits{position:absolute;left:0;top:0}
+.lib{position:absolute;font-size:12.5px;font-weight:600;color:#5638C4;background:#FFFDF8;padding:0 4px}
+.notes{position:absolute;left:1150px;top:350px;width:330px;padding:14px 16px;font-size:13.5px;line-height:1.45}
+.notes b{font-weight:700}
+.notes ul{list-style:none}
+.notes li{padding-left:12px;position:relative;margin-bottom:7px}
+.notes li:before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#6D4AE0}
+.leg{display:flex;gap:18px;margin-top:auto;font-size:13.5px;color:#55535E;align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.carre{width:14px;height:14px;border-radius:4px;display:inline-block}
+</style></head><body><div class="toile">
+<div class="surtitre">Pôle Génération · Fonctionnement technique 5/8</div>
+<h1>Où sont rangées les questions : le modèle de données</h1>
+<div class="sous">Tables SQLite créées au démarrage de l'API (src/web/back/main.py, init_db) ; seules les colonnes utiles à la génération sont montrées</div>
+
+<div class="scene">
+ <svg class="traits" width="1480" height="620" viewBox="0 0 1480 620">
+  <g stroke="#6D4AE0" stroke-width="2" fill="none">
+   <path d="M230 70 H330"/>               <!-- Utilisateur -> Devoir -->
+   <path d="M110 100 V300"/>              <!-- Utilisateur -> Document -->
+   <path d="M630 70 H760"/>               <!-- Devoir -> Question -->
+   <path d="M480 150 V300"/>              <!-- Devoir -> Generation -->
+   <path d="M290 380 H380"/>              <!-- Document -> Generation -->
+  </g>
+  <g stroke="#55535E" stroke-width="1.6" fill="none" stroke-dasharray="5 4">
+   <path d="M1100 110 H1150"/>             <!-- Question -> ReponseEtudiant -->
+   <path d="M1300 120 V230"/>
+  </g>
+  <g fill="#6D4AE0">
+   <circle cx="330" cy="70" r="4"/><circle cx="110" cy="300" r="4"/><circle cx="760" cy="70" r="4"/><circle cx="480" cy="300" r="4"/><circle cx="380" cy="380" r="4"/>
+  </g>
+ </svg>
+ <div class="lib" style="left:244px;top:46px">crée</div>
+ <div class="lib" style="left:118px;top:222px">dépose</div>
+ <div class="lib" style="left:648px;top:46px">1 → n</div>
+ <div class="lib" style="left:488px;top:262px">1 → n</div>
+ <div class="lib" style="left:302px;top:356px">lu par</div>
+
+ <div class="tab gris" style="left:0;top:20px;width:230px">
+  <div class="nom">Utilisateur</div>
+  <div class="ligne"><span class="pk">id</span><i>clé</i></div>
+  <div class="ligne"><span>role</span><i>teacher, student, admin</i></div>
+ </div>
+
+ <div class="tab cle" style="left:330px;top:20px;width:300px">
+  <div class="nom">Devoir <small>le test</small></div>
+  <div class="ligne"><span class="pk">id</span><i>clé</i></div>
+  <div class="ligne"><span>titre</span><i>texte</i></div>
+  <div class="ligne"><span class="fk">cree_par_id</span><i>→ Utilisateur</i></div>
+  <div class="ligne"><span>document_pdf_source</span><i>id du dernier cours</i></div>
+  <div class="ligne neuf"><span>publie</span><i>brouillon tant que 0 (PR #89)</i></div>
+ </div>
+
+ <div class="tab cle" style="left:760px;top:20px;width:340px">
+  <div class="nom">Question <small>une ligne par question</small></div>
+  <div class="ligne"><span class="pk">id</span><i>clé</i></div>
+  <div class="ligne"><span class="fk">devoir_id</span><i>→ Devoir</i></div>
+  <div class="ligne"><span>numero_ordre</span><i>à la suite des existantes</i></div>
+  <div class="ligne"><span>enonce</span><i>la question</i></div>
+  <div class="ligne"><span>reponse_attendue</span><i>sert à la correction</i></div>
+  <div class="ligne"><span>points_attribues</span><i>1,0 par défaut</i></div>
+  <div class="ligne neuf"><span>source</span><i>citation du cours (GEN-02)</i></div>
+  <div class="ligne neuf"><span>bloom</span><i>6 niveaux (GEN-05)</i></div>
+  <div class="ligne neuf"><span>difficulte</span><i>facile, moyen, difficile</i></div>
+ </div>
+
+ <div class="tab" style="left:0;top:300px;width:290px">
+  <div class="nom">Document <small>le cours PDF</small></div>
+  <div class="ligne"><span class="pk">id</span><i>clé</i></div>
+  <div class="ligne"><span>nom_original</span><i>affiché seulement</i></div>
+  <div class="ligne"><span>chemin_stockage</span><i>nom aléatoire</i></div>
+  <div class="ligne"><span>taille_octets</span><i>≤ 20 Mo</i></div>
+  <div class="ligne"><span class="fk">uploade_par_id</span><i>→ Utilisateur</i></div>
+ </div>
+
+ <div class="tab cle" style="left:380px;top:300px;width:340px">
+  <div class="nom">Generation <small>PR #101</small></div>
+  <div class="ligne"><span class="pk">id</span><i>generation_id rendu par la 202</i></div>
+  <div class="ligne"><span class="fk">devoir_id</span><i>→ Devoir</i></div>
+  <div class="ligne"><span class="fk">document_id</span><i>→ Document</i></div>
+  <div class="ligne"><span>statut</span><i>en_attente, en_cours, terminée, erreur</i></div>
+  <div class="ligne"><span>nb_demandees / nb_generees</span><i>1 à 20</i></div>
+  <div class="ligne"><span>message</span><i>cause d'une erreur</i></div>
+  <div class="ligne"><span>date_demande, _debut, _fin</span><i>durée réelle</i></div>
+ </div>
+
+ <div class="tab gris" style="left:1150px;top:40px;width:300px">
+  <div class="nom">ReponseEtudiant</div>
+  <div class="ligne"><span class="fk">question_id</span><i>→ Question</i></div>
+  <div class="ligne"><span>texte_etudiant</span><i>réponse de l'étudiant</i></div>
+ </div>
+ <div class="tab gris" style="left:1150px;top:230px;width:300px">
+  <div class="nom">Soumission, Correction…</div>
+  <div class="ligne"><span>pôles Web et Évaluation</span><i></i></div>
+ </div>
+
+ <div class="notes boite">
+  <b>À savoir pour les questions du jury</b>
+  <ul style="margin-top:8px">
+   <li>SQLite, sans ORM : requêtes SQL écrites à la main, paramétrées</li>
+   <li>Colonnes ajoutées par migration au démarrage (ALTER TABLE) : les bases existantes sont conservées</li>
+   <li>Une question ne garde pas l'identifiant de sa génération : elle est reliée au devoir</li>
+  </ul>
+ </div>
+</div>
+
+<div class="leg">
+ <span><span class="carre" style="background:#6D4AE0"></span>tables écrites par la génération</span>
+ <span><span class="carre" style="background:#F6F2FE;border:1px solid #E3DDD1"></span>colonnes ajoutées par les PR du pôle (GEN-02, GEN-05, GEN-04)</span>
+ <span><span class="carre" style="background:#F3F0EA;border:1px solid #E3DDD1"></span>tables des autres pôles, en lien</span>
+</div>
+</div></body></html>
