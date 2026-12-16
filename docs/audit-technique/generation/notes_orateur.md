@@ -96,7 +96,7 @@ page est lue avec la taille de police de chaque ligne, ce qui permet de retrouve
 Une page numérisée passe par Tesseract, en français et en anglais. La langue est détectée en
 comptant les mots-outils : 100 % de réussite sur 500 extraits, pour une cible de 98 %. La
 limite connue concerne les formules des cours rédigés sous Word ; elle est traitée par le
-prototype de la diapositive 8.
+prototype du schéma D8.
 
 **Fichiers du code**
 
