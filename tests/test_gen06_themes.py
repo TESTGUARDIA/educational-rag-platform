@@ -5,7 +5,7 @@ import json
 import numpy as np
 import pytest
 
-from src.api import rag, themes
+from src.api import nlp, rag, themes
 from src.api.rag import Section
 
 # Trois thèmes bien séparés, 4 paragraphes chacun, répartis sur 4 sections
@@ -66,7 +66,9 @@ def test_annexes_et_references_ecartees():
     assert [p.texte.split("\n")[-1] for p in paras] == [DERIVEE[0], INTEGRALE[0]]
 
 
+@pytest.mark.skipif(nlp._modele_spacy("fr") is None, reason="modèle spaCy français absent")
 def test_lemmes_des_mots_de_trois_lettres_au_moins():
+    # Sans modèle, pas de lemmes (« fonctions » reste au pluriel) : le repli est testé dans test_ing04_05
     # spaCy lemmatise la variable « g » en « gramme » : c'est le mot écrit qui compte
     mots = themes.mots_du_theme("Soient f, g : [a, b] deux fonctions continues, plus the integral.", "fr")
     assert "gramme" not in mots and "plus" not in mots and "the" not in mots
