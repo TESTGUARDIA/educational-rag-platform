@@ -1,4 +1,4 @@
-# Notes de l'orateur : diapositives D1 à D8 (pôle Génération)
+# Notes de l'orateur : schémas B, C et D1 à D8 (pôle Génération)
 
 Préparé pour l'audit technique du 17/12. Chaque diapositive a un fichier HTML (source) et
 une capture PNG de 1600 × 900 (échelle ×2) dans ce dossier. Les chiffres viennent du code,
@@ -30,7 +30,49 @@ grille d'audit (diapo 40) renvoie à ces numéros.
 | D8 · Prototype de problèmes de maths | 51 | annexe | remplace l'ancienne annexe « Banc d'essai » |
 | C · GEN-07 et GEN-08 | 52 | annexe | nouvelle |
 
-A, B et C n'ont pas de notes dans ce fichier ; les notes ci-dessous portent sur D1 à D8.
+Les notes de A (diapo 18) sont celles de la présentation, écrites avant ces schémas. B et C
+ont leurs notes juste après ; D1 à D8 suivent. Les mêmes textes sont dans les notes de
+l'orateur de la présentation.
+
+---
+
+## B : Ce que les contrôles automatiques arrêtent, diapo 19 (`B_entonnoir_controles`)
+
+**Notes de l'orateur**
+
+Mesure du 8 décembre sur 3 cours (la dérivée, les lois de Newton, la photosynthèse),
+5 questions demandées par cours. Le modèle a proposé 29 questions. 13 ont été écartées (45 %)
+parce que le passage cité est introuvable dans le cours, puis 3 au-delà du nombre demandé.
+Restent 13 questions gardées sur 15 demandées (87 %), avec 11 sources exactes et 2 approchées.
+Le schéma JSON imposé donne 17 réponses valides sur 17 du premier coup, 8 thèmes sur 9 sont
+couverts et 44 formules LaTeX sur 44 sont rendues. Il faut environ 2 minutes par question
+gardée, sur processeur.
+
+Ce qu'on en tire : sans le contrôle GEN-02, près d'une question sur deux citerait un passage
+absent du cours.
+
+Mesure faite avec llama3.2:3b sur un portable sans GPU : ce sont des ordres de grandeur.
+qwen2.5:7b, puis le modèle ajusté, seront mesurés de la même façon sur GPU.
+
+## C : GEN-07 et GEN-08, diapo 52 (`C_distillation_gen07_gen08`)
+
+**Notes de l'orateur**
+
+Feuille de route GEN-07 et GEN-08, état au 16 décembre.
+
+GEN-07 : un grand modèle « enseignant », qwen3:30b-a3b, génère questions, réponses et passages
+cités à partir d'un corpus de 143 cours libres de droits (8 domaines, 4 292 sections). Les
+mêmes contrôles que le site filtrent le résultat. Objectif : au moins 10 000 paires, 5 % relus
+à la main, découpage 80/10/10 par cours. Le corpus est prêt et les filtres sont codés ; le
+modèle enseignant attend le GPU, et le lancement prend environ 20 h.
+
+GEN-08 : ajustement QLoRA de Qwen2.5-7B-Instruct, poids en 4 bits, adaptateurs r = 16, ce qui
+tient dans 8 Go de mémoire GPU. Le modèle est ensuite importé dans Ollama sous le nom
+testguard-gen08, utilisable par le site sans changer le code, puis comparé à l'aveugle à
+qwen2.5:7b sur au moins 50 productions.
+
+Calcul : le serveur indi de CRIStAL n'a pas de GPU ; l'entraînement se fera sur la RTX 5060
+d'un membre, avec Kaggle en secours.
 
 ---
 
