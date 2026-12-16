@@ -226,7 +226,7 @@ lecture du cours. À chaque envoi de code, GitHub lance les tests et gitleaks, q
 secrets dans tout l'historique. Lancés le 16/12 sur un poste sans GPU, les tests donnent
 198 réussis, 9 sautés parce que des dépendances lourdes manquent, et 1 échec : un test de
 lemme qui doit être sauté quand spaCy n'a pas son modèle. Le correctif est déjà poussé
-(branche `fix/test-lemmes-sans-spacy`). La branche robustesse
+(PR #103, branche `fix/test-lemmes-sans-spacy`). La branche robustesse
 (PR #102) passe ses 119 tests. Elle ajoute `/sante`, les healthchecks Docker et des journaux
 bornés. Ainsi, le site reste disponible même quand le modèle est arrêté.
 
@@ -236,7 +236,7 @@ bornés. Ainsi, le site reste disponible même quand le modèle est arrêté.
 |---|---|
 | Intégration continue (pytest, gitleaks) | `.github/workflows/ci.yml`, `.gitleaksignore` |
 | Tests | `tests/` (12 fichiers sur la PR #101) |
-| Test en échec, corrigé sur `fix/test-lemmes-sans-spacy` | `tests/test_gen06_themes.py::test_lemmes_des_mots_de_trois_lettres_au_moins` |
+| Test en échec, corrigé par la PR #103 (`fix/test-lemmes-sans-spacy`) | `tests/test_gen06_themes.py::test_lemmes_des_mots_de_trois_lettres_au_moins` |
 | Scripts de mesure | `scripts/mesurer_generation.py`, `scripts/mesurer_langue.py`, `scripts/accord_gen05.py`, `scripts/mesurer_formules.py` (PR #94) |
 | `GET /sante` (PR #102) | `src/web/back/main.py` (`sante`) |
 | Healthchecks, journaux, profil Ollama (PR #102) | `docker-compose.yml`, `docker-compose.gpu.yml` |
