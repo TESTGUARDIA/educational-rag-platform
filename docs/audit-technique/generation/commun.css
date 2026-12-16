@@ -1,15 +1,42 @@
+/* DA de la présentation de l'audit (Google Slides, 960 × 540) : relevée sur les diapos 13 à 24.
+   Capture à l'échelle ×2 : 1920 × 1080. Le coin bas droit reste libre pour le numéro de diapo. */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#FFFDF8;font-family:Montserrat,sans-serif;color:#1C1B22;font-variant-numeric:tabular-nums}
-.toile{width:1600px;height:900px;padding:52px 60px;display:flex;flex-direction:column;background:#FFFDF8}
-.surtitre{font-size:15px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6D4AE0}
-h1{font-size:34px;font-weight:700;margin:6px 0 6px}
-.sous{font-size:18px;color:#55535E;font-weight:500}
-.boite{background:#FFFDF8;border:1px solid #E3DDD1;border-radius:8px}
-.puce{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap}
-.code{background:#ECE6FC;color:#1C1B22}
-.plein{background:#6D4AE0;color:#FFFDF8}
-.contour{border:1.5px solid #6D4AE0;color:#5638C4;background:#FFFDF8}
-.attente{border:1.5px dashed #55535E;color:#55535E;background:#FFFDF8}
+html,body{background:#FAF7F1}
+body{font-family:Montserrat,sans-serif;color:#1C1B22;font-variant-numeric:tabular-nums}
+.diapo{position:relative;width:960px;height:540px;padding:0 64px;background:#FAF7F1;overflow:hidden}
+
+/* en-tête : titre gras 32 à gauche, étiquette du pôle à droite */
+h1{position:absolute;left:64px;top:57px;font-size:32px;font-weight:700;line-height:1.2;letter-spacing:-.2px;max-width:700px;white-space:nowrap}
+.pole{position:absolute;right:64px;top:67px;height:24px;padding:0 10px;border-radius:3px;font-size:12px;font-weight:700;line-height:24px}
+.pole.generation{background:#F28C28;color:#1C1B22}
+.sous{position:absolute;left:64px;right:64px;top:116px;font-size:14px;line-height:1.4;color:#55535E}
+.corps{position:absolute;left:64px;right:64px;top:118px;bottom:66px}
+.sous + .corps{top:152px}
+
+/* blocs */
+.carte{background:#FFFDF8;border:1px solid #E3DDD1;border-radius:4px;padding:14px 16px}
+.barre{background:#FFFDF8;border-radius:4px;padding:14px 18px 14px 20px;border-left:4px solid #F28C28}
+.barre.violet{border-left-color:#6D4AE0}
+.barre.noir{border-left-color:#1C1B22}
+.sombre{background:#1C1B22;border-radius:4px;padding:14px 16px;color:#FFFDF8}
+.sombre p,.sombre li{color:#E3DDD1}
+.sombre .etiq{color:#C9BCFA}
+.lavande{background:#ECE6FC;border-radius:4px;padding:12px 18px;font-size:13px;line-height:1.45}
+
+h3{font-size:13px;font-weight:700;line-height:1.3;margin-bottom:5px}
+p,li{font-size:12px;line-height:1.4;color:#55535E}
+p b,li b{color:#1C1B22;font-weight:700}
+.etiq{font-size:12px;font-weight:700;color:#6D4AE0;text-transform:uppercase;letter-spacing:.02em;margin-bottom:6px}
+.code{font-size:11px;font-weight:600;color:#6D4AE0;margin-bottom:6px}
+.grand{font-size:44px;font-weight:700;color:#6D4AE0;line-height:1}
+ul{list-style:none}
+li{padding-left:10px;position:relative;margin-bottom:3px}
+li:before{content:"";position:absolute;left:0;top:7px;width:4px;height:4px;border-radius:50%;background:#1C1B22}
+.num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#1C1B22;color:#FFFDF8;font-size:11px;font-weight:700;margin-right:7px;flex:none}
+.etat{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:3px;white-space:nowrap}
+.etat.fait{background:#1C1B22;color:#FFFDF8}
+.etat.pret{border:1px solid #1C1B22;color:#1C1B22}
+.etat.bloque{border:1px dashed #55535E;color:#55535E}
 .gris{color:#55535E}
-.note{font-size:14px;color:#55535E;line-height:1.45}
+svg{overflow:visible}

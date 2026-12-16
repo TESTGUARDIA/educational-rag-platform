@@ -1,99 +1,31 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
 <style>
-.corps{display:grid;grid-template-columns:600px 1fr;gap:18px;margin-top:18px;flex:1;min-height:0}
-.col{padding:16px 22px;display:flex;flex-direction:column}
-.col h3{font-size:19px;font-weight:700;margin-bottom:2px}
-.col .fn{font-size:13px;font-weight:600;color:#5638C4;margin-bottom:10px}
-.gros{display:flex;gap:30px;align-items:flex-end;margin-bottom:20px}
-.gros div{display:flex;flex-direction:column}
-.gros b{font-size:52px;font-weight:700;color:#6D4AE0;line-height:1}
-.gros span{font-size:13px;color:#55535E;margin-top:4px}
-.barres{display:flex;flex-direction:column;gap:11px}
-.bl{display:grid;grid-template-columns:210px 1fr 30px;align-items:center;gap:10px;font-size:14px}
-.bl .nom{color:#1C1B22;text-align:right}
-.bl .piste{height:20px}
-.bl .b{height:20px;border-radius:4px;background:#6D4AE0}
-.bl .b.web{background:#E3DDD1}
-.bl .v{font-weight:700;font-size:14px}
-.leg{display:flex;gap:18px;font-size:12.5px;color:#55535E;margin-top:12px}
-.leg span{display:inline-flex;align-items:center;gap:6px}
-.carre{width:12px;height:12px;border-radius:4px;display:inline-block}
-.resultat{margin-top:auto;padding-top:14px;border-top:1px solid #E3DDD1;font-size:13.5px;line-height:1.45}
-.resultat b{font-weight:700}
-.droite{display:grid;grid-template-rows:auto 1fr;gap:18px}
-.haut{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.lst{list-style:none;font-size:13.5px;line-height:1.4}
-.lst li{padding-left:14px;position:relative;margin-bottom:6px}
-.lst li:last-child{margin-bottom:0}
-.lst li:before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:#6D4AE0}
-.lst code{font-family:inherit;font-weight:600;color:#5638C4}
-.rob{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px}
-.rob .item{border-top:1px solid #E3DDD1;padding-top:8px}
-.rob .item b{display:block;font-size:14.5px;font-weight:700;margin-bottom:3px}
-.rob .item span{font-size:14px;line-height:1.42;color:#1C1B22}
-.alerte{border:1.5px solid #D83A2E;border-radius:8px;padding:8px 14px;font-size:13px;line-height:1.4;margin-top:auto}
-.alerte b{color:#D83A2E;font-weight:700}
-</style></head><body><div class="toile">
-<div class="surtitre">Pôle Génération · Fonctionnement technique 7/8</div>
-<h1>Comment on sait que ça marche</h1>
-<div class="sous">Tests automatiques à chaque envoi de code, scripts de mesure, et un serveur qui tient quand le modèle tombe</div>
-
+.g{position:absolute;left:0;top:0;bottom:0;width:270px;display:flex;flex-direction:column;gap:12px}
+.chiffres{display:flex;gap:14px;align-items:flex-end;margin:4px 0 8px}
+.chiffres div p{margin-top:3px;line-height:1.25}
+.d{position:absolute;left:290px;right:0;top:0;bottom:0;display:flex;flex-direction:column;gap:12px}
+.rob{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-top:6px}
+.rob b{display:block;font-size:12px;color:#1C1B22;margin-bottom:1px}
+</style></head><body><div class="diapo">
+<h1>Pôle Génération : la qualité</h1><div class="pole generation">Génération</div>
+<div class="sous">Tests à chaque envoi de code, scripts de mesure, et un site qui tient quand le modèle tombe</div>
 <div class="corps">
- <div class="col boite">
-  <h3>Tests automatiques (pytest)</h3><div class="fn">tests/ · branche feature/generation-arriere-plan (PR #101)</div>
-  <div class="gros">
-   <div><b>208</b><span>tests au total</span></div>
-   <div><b>116</b><span>génération et lecture du cours</span></div>
-   <div><b>92</b><span>site web et comptes</span></div>
-  </div>
-  <div class="barres">
-   <div class="bl"><span class="nom">ing04_05 (OCR, langue)</span><div class="piste"><div class="b" style="width:59%"></div></div><span class="v">29</span></div>
-   <div class="bl"><span class="nom">gen05_niveaux (Bloom)</span><div class="piste"><div class="b" style="width:41%"></div></div><span class="v">20</span></div>
-   <div class="bl"><span class="nom">generation_controles</span><div class="piste"><div class="b" style="width:37%"></div></div><span class="v">18</span></div>
-   <div class="bl"><span class="nom">gen06_themes</span><div class="piste"><div class="b" style="width:29%"></div></div><span class="v">14</span></div>
-   <div class="bl"><span class="nom">generation_parsing</span><div class="piste"><div class="b" style="width:27%"></div></div><span class="v">13</span></div>
-   <div class="bl"><span class="nom">extraction_pdf</span><div class="piste"><div class="b" style="width:24%"></div></div><span class="v">12</span></div>
-   <div class="bl"><span class="nom">generation_arriere_plan</span><div class="piste"><div class="b" style="width:20%"></div></div><span class="v">10</span></div>
-   <div class="bl"><span class="nom">web02_roles</span><div class="piste"><div class="b web" style="width:100%"></div></div><span class="v">49</span></div>
-   <div class="bl"><span class="nom">j1_integration</span><div class="piste"><div class="b web" style="width:37%"></div></div><span class="v">18</span></div>
-   <div class="bl"><span class="nom">admin, enseignant, démo</span><div class="piste"><div class="b web" style="width:51%"></div></div><span class="v">25</span></div>
-  </div>
-  <div class="leg"><span><span class="carre" style="background:#6D4AE0"></span>pôle Génération</span><span><span class="carre" style="background:#E3DDD1"></span>site web</span></div>
-  <div class="resultat">Lancés le 16/12 sur un poste sans GPU : <b>198 réussis</b>, 9 sautés (BERTopic, modèles spaCy et Tesseract absents du poste), <b>1 échec</b> (voir encadré). Branche robustesse (PR #102) : <b>119 sur 119</b> réussis.</div>
+ <div class="g">
+  <div class="carte" style="flex:1"><div class="etiq">Tests automatiques (pytest)</div>
+   <div class="chiffres"><div><div class="grand">208</div><p>tests</p></div><div><div class="grand" style="font-size:26px">116</div><p>génération</p></div><div><div class="grand" style="font-size:26px">92</div><p>site web</p></div></div>
+   <p>Lancés le 16/12 sur un poste sans GPU : <b>198 réussis</b>, 9 sautés (outils absents du poste), 1 échec dont le correctif est poussé (test des lemmes sans spaCy).</p></div>
+  <div class="barre violet"><h3>À chaque envoi de code</h3><p>La CI lance pytest et gitleaks, qui cherche des secrets dans l'historique Git.</p></div>
  </div>
-
- <div class="droite">
-  <div class="haut">
-   <div class="col boite">
-    <h3>À chaque envoi de code</h3><div class="fn">.github/workflows/ci.yml</div>
-    <ul class="lst">
-     <li><b>pytest</b> : tous les tests, à chaque push et chaque pull&nbsp;request</li>
-     <li><b>gitleaks</b> : cherche des clés et des mots de passe dans tout l'historique Git</li>
-     <li>Clés déjà révoquées présentes dans l'historique : listées dans .gitleaksignore</li>
-    </ul>
-   </div>
-   <div class="col boite">
-    <h3>Scripts de mesure</h3><div class="fn">scripts/</div>
-    <ul class="lst">
-     <li><code>mesurer_generation.py</code> : JSON valide, doublons, sources, Bloom (GEN&#8209;01, 02, 05)</li>
-     <li><code>mesurer_formules.py</code> : formules non rendues (GEN&#8209;03, PR #94)</li>
-     <li><code>mesurer_langue.py</code> : langue sur 500 extraits (ING&#8209;05)</li>
-     <li><code>accord_gen05.py</code> : accord avec un enseignant sur 50 questions (cible ≥ 70&nbsp;%)</li>
-    </ul>
-   </div>
-  </div>
-  <div class="col boite">
-   <h3>Robustesse du déploiement</h3><div class="fn">PR #101 (génération) et PR #102 (docker-compose.yml, nginx.conf), pas encore fusionnées</div>
+ <div class="d">
+  <div class="carte"><div class="etiq">Scripts de mesure</div>
+   <ul><li><b>mesurer_generation.py</b> : JSON valide, sources, doublons, Bloom</li><li><b>mesurer_formules.py</b> : formules non rendues (GEN-03)</li><li><b>mesurer_langue.py</b> : langue sur 500 extraits (ING-05)</li><li><b>accord_gen05.py</b> : accord avec un enseignant sur 50 questions</li></ul></div>
+  <div class="carte" style="flex:1"><div class="etiq">Robustesse du déploiement · PR #101 et #102</div>
    <div class="rob">
-    <div class="item"><b>GET /sante, sans compte</b><span>200 même si Ollama est arrêté (la génération est alors marquée «&nbsp;indisponible&nbsp;») ; 503 si la base est&nbsp;inaccessible.</span></div>
-    <div class="item"><b>Healthchecks Docker</b><span>API testée toutes les 30&nbsp;s, avec 120&nbsp;s de grâce au premier lancement (chargement des modèles).</span></div>
-    <div class="item"><b>Modèle injoignable</b><span>La génération passe en «&nbsp;erreur&nbsp;» avec un message clair ; le reste du site répond.</span></div>
-    <div class="item"><b>Redémarrage de l'API</b><span>Nginx retrouve la nouvelle adresse en 10&nbsp;s ; une génération coupée passe en «&nbsp;erreur&nbsp;».</span></div>
-    <div class="item"><b>Journaux bornés</b><span>3 fichiers de 10&nbsp;Mo au plus par conteneur.</span></div>
-    <div class="item"><b>Ollama en conteneur, au choix</b><span>Profil «&nbsp;ollama&nbsp;», et docker-compose.gpu.yml pour une machine avec GPU.</span></div>
-   </div>
-   <div class="alerte"><b>Échec à corriger.</b> test_gen06_themes.py attend le lemme «&nbsp;fonction&nbsp;» ; sans modèle spaCy, il obtient «&nbsp;fonctions&nbsp;». Le test devrait être sauté dans ce cas, comme ceux de BERTopic.</div>
-  </div>
+    <p><b>GET /sante</b>200 même si Ollama est arrêté, 503 si la base est inaccessible</p>
+    <p><b>Healthchecks Docker</b>API testée toutes les 30 s, 120 s de grâce au démarrage</p>
+    <p><b>Modèle injoignable</b>génération en « erreur » avec un message clair</p>
+    <p><b>Redémarrage de l'API</b>Nginx la retrouve en 10 s</p>
+   </div></div>
  </div>
 </div>
 </div></body></html>

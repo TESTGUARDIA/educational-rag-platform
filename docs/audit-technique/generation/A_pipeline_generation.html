@@ -1,63 +1,32 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
 <style>
-.ligne{display:flex;align-items:stretch;gap:0;margin-top:44px}
-.etape{width:226px;padding:20px 16px 16px;display:flex;flex-direction:column}
-.num{width:34px;height:34px;border-radius:50%;background:#6D4AE0;color:#FFFDF8;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:16px}
-.etape h3{font-size:19px;font-weight:700;margin:14px 0 10px}
-.codes{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
-.etape ul{list-style:none;font-size:15.5px;line-height:1.5;color:#1C1B22;flex:1}
-.etape li{padding-left:14px;position:relative;margin-bottom:8px}
-.etape li:before{content:"";position:absolute;left:0;top:9px;width:6px;height:6px;border-radius:50%;background:#6D4AE0}
-.pr{margin-top:10px;font-size:13px;font-weight:600;color:#55535E;border-top:1px solid #E3DDD1;padding-top:8px}
-.fleche{width:24px;display:flex;align-items:center;justify-content:center}
-.bande{margin-top:18px;display:flex;align-items:center}
-.accolade{border:1.5px solid #6D4AE0;border-top:none;border-radius:0 0 8px 8px;height:16px}
-.bande-texte{font-size:16px;font-weight:600;color:#5638C4;text-align:center;margin-top:8px}
-.pied{margin-top:auto;display:flex;gap:16px}
-.pied .boite{padding:14px 18px;font-size:15.5px;line-height:1.45;flex:1}
-.pied b{font-weight:700}
-</style></head><body><div class="toile">
-<div class="surtitre">Pôle Génération · Outils du domaine 1</div>
-<h1>Du cours PDF aux questions relues par l'enseignant</h1>
-<div class="sous">Six étapes, toutes exécutées en local ; chaque étape répond à une exigence du cahier des charges v2</div>
-
-<div class="ligne">
- <div class="etape boite"><div class="num">1</div><h3>Dépôt et contrôle</h3>
-  <div class="codes"><span class="puce code">ING-01</span></div>
-  <ul><li>Signature PDF vérifiée, fichier ouvert</li><li>≤ 20 Mo, ≤ 300 pages</li><li>PDF protégé refusé avec un message clair</li></ul>
-  <div class="pr">PR #87</div></div>
- <div class="fleche"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 11h14M12 5l6 6-6 6" stroke="#6D4AE0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <div class="etape boite"><div class="num">2</div><h3>Extraction structurée</h3>
-  <div class="codes"><span class="puce code">ING-02/03</span><span class="puce code">ING-04/05</span></div>
-  <ul><li>Titres et listes conservés</li><li>Sections calées sur les titres</li><li>OCR des pages scannées</li><li>Langue du cours détectée</li></ul>
-  <div class="pr">PR #87 · #92</div></div>
- <div class="fleche"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 11h14M12 5l6 6-6 6" stroke="#6D4AE0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <div class="etape boite"><div class="num">3</div><h3>Thèmes du cours</h3>
-  <div class="codes"><span class="puce code">GEN-06</span></div>
-  <ul><li>Thèmes trouvés par BERTopic</li><li>Questions réparties sur tous les thèmes</li><li>Thème sans question : relancé sur ses 2 meilleures sections</li></ul>
-  <div class="pr">PR #95</div></div>
- <div class="fleche"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 11h14M12 5l6 6-6 6" stroke="#6D4AE0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <div class="etape boite"><div class="num">4</div><h3>Génération</h3>
-  <div class="codes"><span class="puce code">GEN-01</span><span class="puce code">GEN-05</span></div>
-  <ul><li>qwen2.5:7b via Ollama, en local</li><li>Sortie au schéma JSON imposé</li><li>1 à 20 questions</li><li>Niveau de Bloom et difficulté</li></ul>
-  <div class="pr">PR #86 · #88</div></div>
- <div class="fleche"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 11h14M12 5l6 6-6 6" stroke="#6D4AE0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <div class="etape boite"><div class="num">5</div><h3>Contrôles automatiques</h3>
-  <div class="codes"><span class="puce code">GEN-02</span></div>
-  <ul><li>Source citée retrouvée mot pour mot dans le cours</li><li>Doublons écartés</li><li>Relance si le JSON est invalide</li><li>Une section en erreur n'arrête pas tout</li></ul>
-  <div class="pr">PR #86 · #97</div></div>
- <div class="fleche"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 11h14M12 5l6 6-6 6" stroke="#6D4AE0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <div class="etape boite"><div class="num">6</div><h3>Relecture enseignant</h3>
-  <div class="codes"><span class="puce code">GEN-04</span><span class="puce code">GEN-03</span></div>
-  <ul><li>Modifier, supprimer, régénérer avant publication</li><li>Formules LaTeX rendues (KaTeX)</li><li>L'enseignant publie</li></ul>
-  <div class="pr">PR #89 · #94</div></div>
-</div>
-
-<div class="bande"><div style="width:250px"></div><div style="width:1000px"><div class="accolade"></div>
- <div class="bande-texte">Étapes 2 à 5 en tâche de fond : l'enseignant n'attend pas devant l'écran (PR #101)</div></div></div>
-
-<div class="pied">
- <div class="boite"><b>100 % local.</b> Le cours ne quitte jamais la machine de l'établissement : Ollama et les modèles tournent sur place, aucun appel à une IA externe (ENF-01).</div>
- <div class="boite"><b>État au 16 décembre.</b> Chaque étape est codée et couverte par des tests automatiques ; les PR #86 à #101 sont en relecture croisée avant fusion dans <i>develop</i>.</div>
+.grille{display:grid;grid-template-columns:1fr 1fr 1fr;column-gap:34px;row-gap:20px}
+.etape{display:flex;flex-direction:column;height:118px}
+.etape .t{display:flex;align-items:center;margin-bottom:4px}
+.etape .t h3{margin:0}
+.etape p{flex:1}
+.code span{color:#55535E;font-weight:600}
+.fl{position:absolute}
+</style></head><body><div class="diapo">
+<h1>Pôle Génération : du cours aux questions</h1><div class="pole generation">Génération</div>
+<div class="sous">Six étapes exécutées sur la machine de l'établissement, chacune liée à une exigence du CDC v2</div>
+<div class="corps">
+ <div class="grille">
+  <div class="etape barre"><div class="t"><span class="num">1</span><h3>Dépôt et contrôle</h3></div><div class="code">ING-01 <span>· PR #87</span></div><p>Signature PDF vérifiée, 20 Mo et 300 pages au plus, PDF protégé refusé avec un message clair.</p></div>
+  <div class="etape barre"><div class="t"><span class="num">2</span><h3>Extraction structurée</h3></div><div class="code">ING-02 à ING-05 <span>· PR #87 · #92</span></div><p>Titres et listes conservés, OCR des pages numérisées, langue du cours détectée.</p></div>
+  <div class="etape barre"><div class="t"><span class="num">3</span><h3>Thèmes du cours</h3></div><div class="code">GEN-06 <span>· PR #95</span></div><p>BERTopic regroupe les paragraphes ; les questions couvrent tous les thèmes.</p></div>
+  <div class="etape barre"><div class="t"><span class="num">4</span><h3>Génération</h3></div><div class="code">GEN-01 · GEN-05 <span>· PR #86 · #88</span></div><p>qwen2.5:7b via Ollama, schéma JSON imposé : 1 à 20 questions, Bloom et difficulté.</p></div>
+  <div class="etape barre"><div class="t"><span class="num">5</span><h3>Contrôles automatiques</h3></div><div class="code">GEN-02 <span>· PR #86 · #97</span></div><p>Passage cité retrouvé dans le cours, doublons écartés, nouvel essai si JSON invalide.</p></div>
+  <div class="etape barre violet"><div class="t"><span class="num">6</span><h3>Relecture par l'enseignant</h3></div><div class="code">GEN-04 · GEN-03 <span>· PR #89 · #94</span></div><p>Modifier, supprimer ou régénérer avant de publier ; formules affichées avec KaTeX.</p></div>
+ </div>
+ <svg class="fl" style="left:0;top:0" width="832" height="290">
+  <defs><marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1C1B22"/></marker></defs>
+  <g stroke="#1C1B22" stroke-width="1.2" fill="none" marker-end="url(#m)">
+   <path d="M256 59h28"/><path d="M544 59h28"/>
+   <path d="M701 118v10H123v8"/>
+   <path d="M256 197h28"/><path d="M544 197h28"/>
+  </g>
+ </svg>
+ <div class="lavande" style="position:absolute;left:0;right:0;top:274px"><b>Étapes 2 à 5 en tâche de fond (PR #101)</b> : l'enseignant n'attend pas. <b>100 % local (ENF-01)</b> : aucune IA externe.</div>
 </div>
 </div></body></html>

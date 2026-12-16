@@ -1,77 +1,38 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
 <style>
-.corps{display:flex;gap:22px;margin-top:26px;flex:1;min-height:0}
-.flux{width:1090px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;column-gap:26px;row-gap:34px;position:relative}
-.et{padding:14px 15px;display:flex;flex-direction:column;position:relative}
-.tete{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.num{width:28px;height:28px;border-radius:50%;background:#6D4AE0;color:#FFFDF8;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
-.et h3{font-size:17px;font-weight:700}
-.fn{font-size:12.5px;font-weight:600;color:#5638C4;margin-bottom:8px;font-family:Montserrat,sans-serif}
-.et ul{list-style:none;font-size:13.5px;line-height:1.42}
-.et li{padding-left:12px;position:relative;margin-bottom:4px}
-.et li:before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#6D4AE0}
-.fl{position:absolute;top:50%;right:-22px;width:18px;height:18px;margin-top:-9px}
-.retour{position:absolute;left:0;right:0;top:50%;height:0}
-.param{width:368px;padding:16px 18px;align-self:flex-start}
-.param h3{font-size:17px;font-weight:700;margin-bottom:4px}
-.param .note{margin-bottom:10px}
-table{border-collapse:collapse;width:100%;font-size:13.5px}
-td{padding:6px 0;border-top:1px solid #E3DDD1;vertical-align:top;line-height:1.3}
-td.v{text-align:right;font-weight:700;white-space:nowrap;padding-left:10px;color:#5638C4}
-.sortie{margin-top:14px;padding:12px 18px;font-size:14.5px;line-height:1.45}
-.sortie b{font-weight:700}
-</style></head><body><div class="toile">
-<div class="surtitre">Pôle Génération · Fonctionnement technique 3/8</div>
-<h1>L'intérieur du moteur : src/api/rag.py</h1>
-<div class="sous">Du texte du cours aux questions vérifiées : une requête au modèle par section, puis des contrôles automatiques</div>
-
+.etapes{position:absolute;left:0;top:0;width:584px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 12px}
+.e{height:154px;padding:10px 11px 10px 13px}
+.e .t{display:flex;align-items:center;margin-bottom:4px}
+.e .t h3{margin:0}
+.e .code{font-size:10.5px;margin-bottom:5px;line-height:1.3}
+.params{position:absolute;left:600px;right:0;top:0;bottom:0;padding:12px 14px}
+.params table{width:100%;border-collapse:collapse;margin-top:6px}
+.params td{font-size:11px;padding:8px 0;border-top:1px solid #E3DDD1;color:#55535E;line-height:1.25}
+.params td+td{text-align:right;font-weight:700;color:#6D4AE0;white-space:nowrap;padding-left:6px}
+</style></head><body><div class="diapo">
+<h1>Pôle Génération : le moteur</h1><div class="pole generation">Génération</div>
+<div class="sous">src/api/rag.py : une requête au modèle par section du cours, puis des contrôles automatiques</div>
 <div class="corps">
-<div style="display:flex;flex-direction:column;width:1090px">
-<div class="flux">
- <div class="et boite"><div class="tete"><div class="num">1</div><h3>Découper</h3></div><div class="fn">decouper_sections</div>
-  <ul><li>Sections de 1&nbsp;800 caractères au plus</li><li>Nouvelle section à un titre <b>#</b> ou <b>##</b></li><li>Titre rappelé «&nbsp;(suite)&nbsp;» si la partie continue</li></ul>
-  <svg class="fl" viewBox="0 0 18 18"><path d="M2 9h12M9 4l5 5-5 5" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <div class="et boite"><div class="tete"><div class="num">2</div><h3>Thèmes</h3></div><div class="fn">detecter_themes · GEN&#8209;06</div>
-  <ul><li>Paragraphes plongés par un modèle de phrases multilingue local</li><li>BERTopic avec k-moyennes, k choisi par silhouette</li><li>8 thèmes au plus, mots-clés par c-TF-IDF sur les lemmes</li></ul>
-  <svg class="fl" viewBox="0 0 18 18"><path d="M2 9h12M9 4l5 5-5 5" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <div class="et boite"><div class="tete"><div class="num">3</div><h3>Répartir</h3></div><div class="fn">repartir_par_themes</div>
-  <ul><li>1 question par thème, dans la section où il pèse le plus</li><li>Le reste au prorata de la place du thème</li><li>Sans thèmes : répartition uniforme sur tout le cours</li></ul>
-  <svg class="fl" viewBox="0 0 18 18"><path d="M2 9h12M9 4l5 5-5 5" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <div class="et boite"><div class="tete"><div class="num">4</div><h3>Consigne</h3></div><div class="fn">_build_prompt</div>
-  <ul><li>Langue du cours (ING-05) et thèmes du passage</li><li>n + 1 questions demandées : les contrôles en écartent</li><li>Source : citation exacte, sinon pas de question</li></ul></div>
-
- <div class="et boite" style="border:1.5px solid #6D4AE0"><div class="tete"><div class="num">5</div><h3>Appel au modèle</h3></div><div class="fn">_demander · GEN&#8209;01</div>
-  <ul><li>Ollama avec un schéma JSON imposé jeton par jeton : 6 champs obligatoires, longueurs bornées</li><li>JSON invalide ou modèle qui boucle : 2e essai plus chaud</li></ul>
-  <svg class="fl" viewBox="0 0 18 18"><path d="M2 9h12M9 4l5 5-5 5" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <div class="et boite"><div class="tete"><div class="num">6</div><h3>Lire</h3></div><div class="fn">_parse_model_response</div>
-  <ul><li>Antislashs LaTeX doublés avant de lire le JSON</li><li>Commandes LaTeX réparées (<b>cdot</b> → <b>\cdot</b>)</li><li>Seuls les objets avec une question sont gardés</li></ul>
-  <svg class="fl" viewBox="0 0 18 18"><path d="M2 9h12M9 4l5 5-5 5" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <div class="et boite" style="border:1.5px solid #6D4AE0"><div class="tete"><div class="num">7</div><h3>Contrôler</h3></div><div class="fn">_valider · GEN&#8209;02, GEN&#8209;05</div>
-  <ul><li>Réponse vide : écartée</li><li><b>verifier_source</b> : citation retrouvée dans la section, sinon écartée</li><li>Bloom et difficulté, repli sur le verbe</li></ul>
-  <svg class="fl" viewBox="0 0 18 18"><path d="M2 9h12M9 4l5 5-5 5" stroke="#6D4AE0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <div class="et boite"><div class="tete"><div class="num">8</div><h3>Assembler</h3></div><div class="fn">_sans_doublons · relance</div>
-  <ul><li>Doublons retirés sur tout le test</li><li>n questions par section, total respecté</li><li>Thème sans question : relancé sur ses 2&nbsp;meilleures sections</li></ul></div>
-</div>
-<div class="sortie boite"><b>Sortie</b>&nbsp;: question, raisonnement, réponse, source et son verdict (exacte ou approchée), Bloom, difficulté, thème. <b>Rapport chiffré</b> dans les journaux&nbsp;: JSON valide du premier coup, questions écartées et pourquoi, durée.</div>
-</div>
-
-<div class="param boite">
- <h3>Paramètres clés</h3>
- <div class="note">Choix de modélisation, tous lus dans le code</div>
- <table>
-  <tr><td>Taille d'une section</td><td class="v">1 800 car.</td></tr>
-  <tr><td>Température / relance</td><td class="v">0,2 / 0,7</td></tr>
-  <tr><td>Contexte du modèle</td><td class="v">8 192 jetons</td></tr>
-  <tr><td>Sortie maximale (n questions)</td><td class="v">600 n + 400</td></tr>
-  <tr><td>Citation : part de mots à la suite</td><td class="v">≥ 0,8</td></tr>
-  <tr><td>Citation : longueur minimale</td><td class="v">4 mots</td></tr>
-  <tr><td>Doublon : similarité des questions</td><td class="v">≥ 0,85</td></tr>
-  <tr><td>Relances d'un thème oublié</td><td class="v">2 sections</td></tr>
-  <tr><td>Thèmes au plus</td><td class="v">8</td></tr>
-  <tr><td>Questions par test (GEN-01)</td><td class="v">1 à 20</td></tr>
-  <tr><td>Longueur max. question / réponse / source</td><td class="v">500 / 1 200 / 800</td></tr>
- </table>
- <div class="note" style="margin-top:10px">Basse température : des questions fidèles au cours plutôt que créatives. Relance à 0,7 : à 0,2, un modèle qui a bouclé reboucle à l'identique.</div>
-</div>
+ <div class="etapes">
+  <div class="e barre"><div class="t"><span class="num">1</span><h3>Découper</h3></div><div class="code">decouper_sections</div><p>Sections de 1 800 caractères au plus, coupées aux titres du cours.</p></div>
+  <div class="e barre"><div class="t"><span class="num">2</span><h3>Thèmes</h3></div><div class="code">themes.py · GEN-06</div><p>BERTopic avec k-moyennes : 8 thèmes au plus, mots-clés sur les lemmes.</p></div>
+  <div class="e barre"><div class="t"><span class="num">3</span><h3>Répartir</h3></div><div class="code">repartir_par_themes</div><p>Une question par thème, dans sa meilleure section ; le reste au prorata.</p></div>
+  <div class="e barre"><div class="t"><span class="num">4</span><h3>Consigne</h3></div><div class="code">_build_prompt</div><p>Langue du cours, thèmes du passage ; n + 1 questions demandées.</p></div>
+  <div class="e barre violet"><div class="t"><span class="num">5</span><h3>Appeler</h3></div><div class="code">_demander</div><p>Schéma JSON imposé (GEN-01). Invalide : 2<sup>e</sup> essai plus chaud.</p></div>
+  <div class="e barre violet"><div class="t"><span class="num">6</span><h3>Lire</h3></div><div class="code">_parse_model_<wbr>response</div><p>Antislashs LaTeX réparés avant de lire le JSON.</p></div>
+  <div class="e barre violet"><div class="t"><span class="num">7</span><h3>Contrôler</h3></div><div class="code">_valider</div><p>Passage cité retrouvé, sinon écarté (GEN-02). Bloom, difficulté.</p></div>
+  <div class="e barre violet"><div class="t"><span class="num">8</span><h3>Assembler</h3></div><div class="code">_sans_doublons</div><p>Doublons retirés ; un thème oublié est relancé sur 2 sections.</p></div>
+ </div>
+ <div class="params carte"><h3>Paramètres clés</h3>
+  <table>
+   <tr><td>Taille d'une section</td><td>1 800 car.</td></tr>
+   <tr><td>Température / relance</td><td>0,2 / 0,7</td></tr>
+      <tr><td>Citation : mots retrouvés</td><td>≥ 0,8</td></tr>
+   <tr><td>Citation : longueur min.</td><td>4 mots</td></tr>
+   <tr><td>Doublon : similarité</td><td>≥ 0,85</td></tr>
+   <tr><td>Thèmes au plus</td><td>8</td></tr>
+   <tr><td>Questions par test</td><td>1 à 20</td></tr>
+     </table>
+ </div>
 </div>
 </div></body></html>

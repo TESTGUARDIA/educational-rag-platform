@@ -1,90 +1,29 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
 <style>
-.tbl{margin-top:16px;border:1px solid #E3DDD1;border-radius:8px;overflow:hidden;flex:1;display:flex;flex-direction:column}
-.r{display:grid;grid-template-columns:140px 280px 1fr 240px;border-top:1px solid #E3DDD1;flex:1;align-items:center}
-.r:first-child{border-top:none}
-.r>div{padding:3px 14px;font-size:13.5px;line-height:1.33}
-.r.tete{flex:0 0 auto;background:#ECE6FC}
-.r.tete>div{font-size:12px;font-weight:700;color:#5638C4;text-transform:uppercase;letter-spacing:.05em;padding:7px 14px}
-.couche{font-size:12px !important;font-weight:700;color:#55535E}
-.outil b{font-weight:700;display:block}
-.outil span{font-size:12px;color:#55535E}
-.fic{font-size:12px !important;color:#5638C4;font-weight:600}
-.r.fort{background:#F6F2FE}
-.pied{display:flex;gap:16px;margin-top:12px}
-.pied .boite{padding:9px 14px;font-size:13.5px;line-height:1.45;flex:1}
-.pied b{font-weight:700}
-</style></head><body><div class="toile">
-<div class="surtitre">Pôle Génération · Fonctionnement technique 6/8</div>
-<h1>Les briques choisies, et pourquoi</h1>
-<div class="sous">Tout tourne sur le serveur de l'école : aucun cours ni aucune copie ne part vers un service extérieur (ENF-01)</div>
-
-<div class="tbl">
- <div class="r tete"><div>Couche</div><div>Outil</div><div>Pourquoi ce choix</div><div>Où dans le code</div></div>
-
- <div class="r fort"><div class="couche">Modèle de langage</div>
-  <div class="outil"><b>Ollama + qwen2.5:7b</b><span>modèle réglé par OLLAMA_MODEL</span></div>
-  <div>Le modèle tourne sur la machine : rien ne sort du serveur. Changer de modèle = changer une variable.</div>
-  <div class="fic">src/api/rag.py · .env.example</div></div>
-
- <div class="r fort"><div class="couche">Appel au modèle</div>
-  <div class="outil"><b>LangChain : ChatOllama</b><span>langchain-core, langchain-ollama</span></div>
-  <div>Schéma JSON imposé à Ollama (format=) : 17 réponses sur 17 lisibles du premier coup lors de la mesure du 08/12.</div>
-  <div class="fic">rag.py : _llm, schema_questions</div></div>
-
- <div class="r"><div class="couche">Découpage</div>
-  <div class="outil"><b>RecursiveCharacterTextSplitter</b><span>langchain-text-splitters</span></div>
-  <div>Coupe un bloc trop long (plus de 1&nbsp;800 caractères) aux sauts de ligne, puis aux espaces : jamais au milieu d'un mot.</div>
-  <div class="fic">rag.py : decouper_sections</div></div>
-
- <div class="r"><div class="couche">Thèmes</div>
-  <div class="outil"><b>BERTopic + k-moyennes</b><span>scikit-learn, score de silhouette</span></div>
-  <div>Un cours n'a que quelques dizaines de paragraphes : UMAP et HDBSCAN, réglés pour des milliers de textes, y sont instables. Le k-moyennes reste stable.</div>
-  <div class="fic">src/api/themes.py</div></div>
-
- <div class="r"><div class="couche">Sens des phrases</div>
-  <div class="outil"><b>MiniLM-L12 multilingue</b><span>sentence-transformers, ≈ 470&nbsp;Mo</span></div>
-  <div>paraphrase-multilingual-MiniLM-L12-v2 : un seul modèle pour le français et l'anglais, licence Apache 2.0, exécuté en local sur processeur.</div>
-  <div class="fic">themes.py : MODELE_PHRASES</div></div>
-
- <div class="r"><div class="couche">Lemmes</div>
-  <div class="outil"><b>spaCy</b><span>fr_core_news_md, en_core_web_sm</span></div>
-  <div>«&nbsp;dérivées&nbsp;» et «&nbsp;dérivée&nbsp;» comptent ensemble pour les thèmes et les doublons.</div>
-  <div class="fic">src/api/nlp.py</div></div>
-
- <div class="r"><div class="couche">Lecture du PDF</div>
-  <div class="outil"><b>PyMuPDF ≥ 1.24 + Tesseract</b><span>Tesseract : français et anglais</span></div>
-  <div>PyMuPDF donne la taille de police de chaque ligne, donc les titres. Tesseract lit les pages numérisées.</div>
-  <div class="fic">src/api/extraction.py · Dockerfile.api</div></div>
-
- <div class="r"><div class="couche">API</div>
-  <div class="outil"><b>FastAPI + uvicorn</b><span>BackgroundTasks pour la génération</span></div>
-  <div>Python comme le reste du projet ; la tâche de fond rend la main en moins d'une seconde pendant une génération de plusieurs&nbsp;minutes.</div>
-  <div class="fic">src/web/back/main.py</div></div>
-
- <div class="r"><div class="couche">Base de données</div>
-  <div class="outil"><b>SQLite, sans ORM</b><span>module sqlite3 de Python</span></div>
-  <div>Un seul fichier dans un volume Docker : aucun serveur de base à installer ni à maintenir. Requêtes paramétrées.</div>
-  <div class="fic">main.py : init_db</div></div>
-
- <div class="r"><div class="couche">Comptes</div>
-  <div class="outil"><b>python-jose + passlib</b><span>bcrypt figé avant la version 5</span></div>
-  <div>Jeton JWT et mots de passe hachés. bcrypt 5 refuse les mots de passe de plus de 72 octets, ce qui casse passlib&nbsp;1.7.4.</div>
-  <div class="fic">main.py · requirements.txt</div></div>
-
- <div class="r"><div class="couche">Formules</div>
-  <div class="outil"><b>KaTeX 0.16.47</b><span>licence MIT, embarqué</span></div>
-  <div>Affiche le LaTeX des questions sans accès à Internet : 44 formules sur 44 rendues lors de la mesure du 08/12.</div>
-  <div class="fic">src/web/index.html (PR #94)</div></div>
-
- <div class="r"><div class="couche">Déploiement</div>
-  <div class="outil"><b>Docker Compose, nginx:alpine</b><span>PyTorch en version CPU</span></div>
-  <div>Même image sur toute machine (ENF&#8209;10), sans les ≈ 2&nbsp;Go de bibliothèques CUDA : le serveur de l'école n'a pas de&nbsp;GPU.</div>
-  <div class="fic">docker-compose.yml · Dockerfile.api</div></div>
-</div>
-
-<div class="pied">
- <div class="boite"><b>Point de vigilance.</b> Le modèle par défaut écrit dans rag.py est llama3.1:8b ; c'est .env.example qui choisit qwen2.5:7b. Une installation sans fichier .env prend donc llama3.1:8b.</div>
- <div class="boite"><b>À mesurer.</b> qwen2.5:7b n'a pas encore été mesuré. Les chiffres du 08/12 viennent de llama3.2:3b sur un portable sans GPU.</div>
+table{width:100%;border-collapse:collapse;background:#FFFDF8;border:1px solid #E3DDD1}
+th{height:24px;text-align:left;font-size:10.5px;font-weight:700;color:#6D4AE0;text-transform:uppercase;letter-spacing:.03em;padding:0 10px;background:#F2EEE6}
+td{height:22px;font-size:11px;padding:0 10px;border-top:1px solid #EFEAE0;color:#55535E;line-height:1.2}
+td:first-child{font-weight:700;color:#1C1B22;white-space:nowrap}
+td:last-child{color:#6D4AE0;font-weight:600;white-space:nowrap;font-size:10.5px}
+.barre{margin-top:10px;padding:9px 16px 9px 18px}
+</style></head><body><div class="diapo">
+<h1>Pôle Génération : les briques choisies</h1><div class="pole generation">Génération</div>
+<div class="corps">
+ <table>
+  <tr><th>Outil</th><th>Pourquoi ce choix</th><th>Où dans le code</th></tr>
+  <tr><td>Ollama + qwen2.5:7b</td><td>Le modèle tourne sur la machine ; changer de modèle = changer une variable</td><td>rag.py · .env.example</td></tr>
+  <tr><td>LangChain (ChatOllama)</td><td>Schéma JSON imposé : 17 réponses sur 17 lisibles du premier coup (08/12)</td><td>rag.py : _llm</td></tr>
+  <tr><td>Text splitter LangChain</td><td>Coupe un bloc trop long aux sauts de ligne, puis aux espaces, jamais dans un mot</td><td>rag.py</td></tr>
+  <tr><td>BERTopic + k-moyennes</td><td>Un cours n'a que quelques dizaines de paragraphes : UMAP et HDBSCAN y sont instables</td><td>themes.py</td></tr>
+  <tr><td>MiniLM-L12 multilingue</td><td>Un seul modèle pour le français et l'anglais, licence Apache 2.0, sur processeur</td><td>themes.py</td></tr>
+  <tr><td>spaCy</td><td>« dérivées » et « dérivée » comptent ensemble pour les thèmes et les doublons</td><td>nlp.py</td></tr>
+  <tr><td>PyMuPDF + Tesseract</td><td>Taille de police de chaque ligne, donc les titres ; OCR des pages numérisées</td><td>extraction.py</td></tr>
+  <tr><td>FastAPI + BackgroundTasks</td><td>Python comme le reste du projet ; la route rend la main en moins d'une seconde</td><td>web/back/main.py</td></tr>
+  <tr><td>SQLite, sans ORM</td><td>Un fichier dans un volume Docker, aucun serveur à maintenir ; requêtes paramétrées</td><td>main.py : init_db</td></tr>
+  <tr><td>python-jose + passlib</td><td>Jetons JWT, mots de passe hachés ; bcrypt figé avant la version 5</td><td>main.py</td></tr>
+  <tr><td>KaTeX 0.16 embarqué</td><td>Formules affichées sans Internet : 44 sur 44 rendues (08/12)</td><td>index.html (PR #94)</td></tr>
+  <tr><td>Docker Compose</td><td>Même image partout (ENF-10) ; PyTorch CPU, sans les ≈ 2 Go de CUDA</td><td>docker-compose.yml</td></tr>
+ </table>
+ <div class="barre noir"><p><b>Point de vigilance :</b> sans fichier .env, rag.py prend llama3.1:8b par défaut, et non qwen2.5:7b.</p></div>
 </div>
 </div></body></html>

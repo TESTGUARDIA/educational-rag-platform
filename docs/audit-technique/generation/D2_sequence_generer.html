@@ -1,97 +1,58 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
 <style>
-.corps{display:flex;gap:22px;margin-top:22px;flex:1;min-height:0}
-.seq{width:1080px;position:relative}
-svg text{font-family:Montserrat,sans-serif}
-.cote{flex:1;display:flex;flex-direction:column;gap:14px}
-.cote .boite{padding:14px 16px;font-size:14.5px;line-height:1.45}
-.cote h3{font-size:16px;font-weight:700;margin-bottom:6px}
-.cote ul{list-style:none}
-.cote li{padding-left:13px;position:relative;margin-bottom:5px}
-.cote li:before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:#6D4AE0}
-</style></head><body><div class="toile">
-<div class="surtitre">Pôle Génération · Fonctionnement technique 2/8</div>
-<h1>Quand l'enseignant clique « Générer »</h1>
+.seq{position:absolute;left:0;top:0}
+.seq text{font-family:Montserrat,sans-serif;font-size:11px;fill:#1C1B22}
+.seq .t{font-weight:600}
+.seq .g{fill:#55535E}
+.seq .h{font-weight:700;font-size:11.5px}
+.droite{position:absolute;left:612px;right:0;top:0;bottom:0;display:flex;flex-direction:column;gap:10px}
+.droite>div{flex:1;padding:9px 14px}
+</style></head><body><div class="diapo">
+<h1>Pôle Génération : le clic « Générer »</h1><div class="pole generation">Génération</div>
 <div class="sous">La route répond tout de suite ; la génération tourne en tâche de fond et le navigateur suit son état (PR #101)</div>
-
 <div class="corps">
-<div class="seq">
-<svg width="1080" height="640" viewBox="0 0 1080 640">
- <defs>
-  <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D4AE0"/></marker>
-  <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#55535E"/></marker>
- </defs>
- <!-- acteurs -->
- <g font-size="15" font-weight="700" text-anchor="middle" fill="#1C1B22">
-  <rect x="10" y="4" width="160" height="44" rx="8" fill="#FFFDF8" stroke="#E3DDD1"/><text x="90" y="32">Navigateur</text>
-  <rect x="250" y="4" width="200" height="44" rx="8" fill="#FFFDF8" stroke="#6D4AE0" stroke-width="1.5"/><text x="350" y="32">Route de l'API</text>
-  <rect x="520" y="4" width="160" height="44" rx="8" fill="#FFFDF8" stroke="#E3DDD1"/><text x="600" y="32">Base SQLite</text>
-  <rect x="740" y="4" width="180" height="44" rx="8" fill="#ECE6FC" stroke="#6D4AE0" stroke-width="1.5"/><text x="830" y="32">Tâche de fond</text>
-  <rect x="960" y="4" width="110" height="44" rx="8" fill="#FFFDF8" stroke="#E3DDD1"/><text x="1015" y="32">Ollama</text>
- </g>
- <g stroke="#E3DDD1" stroke-width="1.5" stroke-dasharray="4 5">
-  <line x1="90" y1="48" x2="90" y2="636"/><line x1="350" y1="48" x2="350" y2="636"/><line x1="600" y1="48" x2="600" y2="636"/><line x1="830" y1="48" x2="830" y2="636"/><line x1="1015" y1="48" x2="1015" y2="636"/>
- </g>
- <!-- barre d'activité tâche de fond -->
- <rect x="823" y="214" width="14" height="250" fill="#ECE6FC" stroke="#6D4AE0"/>
-
- <g font-size="13.5" fill="#1C1B22">
-  <!-- 1 -->
-  <line x1="92" y1="82" x2="346" y2="82" stroke="#6D4AE0" stroke-width="2.2" marker-end="url(#f)"/>
-  <text x="104" y="74" font-weight="700">1 · POST /devoirs/{id}/generer</text>
-  <text x="104" y="100" fill="#55535E">PDF, nb_questions (1 à 20), arriere_plan=true</text>
-  <!-- 2 contrôles -->
-  <text x="362" y="126" font-weight="700">2 · Contrôles <tspan font-weight="500" fill="#55535E">: enseignant du devoir,</tspan></text>
-  <text x="362" y="144" fill="#55535E">PDF valide (ING-01), sinon 400 ou 404</text>
-  <!-- 3 insert -->
-  <line x1="352" y1="184" x2="596" y2="184" stroke="#6D4AE0" stroke-width="2.2" marker-end="url(#f)"/>
-  <text x="362" y="176" font-weight="700">3 · Document + Generation « en_attente »</text>
-  <!-- 4 add_task -->
-  <line x1="352" y1="216" x2="822" y2="216" stroke="#6D4AE0" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#f)"/>
-  <text x="620" y="208" font-weight="700">4 · BackgroundTasks</text>
-  <!-- 5 réponse 202 -->
-  <line x1="348" y1="248" x2="94" y2="248" stroke="#55535E" stroke-width="2" marker-end="url(#g)"/>
-  <text x="104" y="240" font-weight="700">5 · 202 Accepted + generation_id</text>
-  <text x="104" y="266" fill="#55535E">réponse en moins d'une seconde</text>
-  <!-- 6 en cours -->
-  <line x1="822" y1="290" x2="604" y2="290" stroke="#6D4AE0" stroke-width="2.2" marker-end="url(#f)"/>
-  <text x="614" y="282" font-weight="700">6 · « en_cours »</text>
-  <!-- 7 ollama -->
-  <line x1="838" y1="322" x2="1011" y2="322" stroke="#6D4AE0" stroke-width="2.2" marker-end="url(#f)"/>
-  <text x="846" y="314" font-weight="700">7 · rag.py</text>
-  <text x="846" y="342" fill="#55535E">un appel par section,</text>
-  <text x="846" y="359" fill="#55535E">plusieurs minutes</text>
-  <line x1="1013" y1="384" x2="841" y2="384" stroke="#55535E" stroke-width="2" marker-end="url(#g)"/>
-  <text x="866" y="402" fill="#55535E">questions JSON</text>
-  <!-- 8 enregistrement -->
-  <line x1="822" y1="446" x2="604" y2="446" stroke="#6D4AE0" stroke-width="2.2" marker-end="url(#f)"/>
-  <text x="614" y="438" font-weight="700">8 · Questions enregistrées</text>
-  <text x="614" y="470" fill="#55535E">puis « terminée » ou « erreur »</text>
-  <!-- 9 polling -->
-  <rect x="20" y="300" width="300" height="196" rx="8" fill="none" stroke="#6D4AE0" stroke-width="1.2" stroke-dasharray="5 4"/>
-  <text x="32" y="322" font-weight="700" fill="#5638C4">boucle toutes les 3 s</text>
-  <line x1="92" y1="350" x2="346" y2="350" stroke="#6D4AE0" stroke-width="2.2" marker-end="url(#f)"/>
-  <text x="104" y="342" font-weight="700">9 · GET /generations/{gid}</text>
-  <line x1="352" y1="372" x2="596" y2="372" stroke="#6D4AE0" stroke-width="1.6" marker-end="url(#f)"/>
-  <text x="362" y="390" fill="#55535E">lit la ligne Generation</text>
-  <line x1="348" y1="404" x2="94" y2="404" stroke="#55535E" stroke-width="2" marker-end="url(#g)"/>
-  <text x="104" y="426" fill="#55535E">statut, nombre de questions,</text>
-  <text x="104" y="444" fill="#55535E">message d'erreur éventuel</text>
-  <text x="104" y="474" fill="#55535E">jusqu'à la fin de la génération</text>
-  <!-- 10 fin -->
-  <line x1="348" y1="534" x2="94" y2="534" stroke="#55535E" stroke-width="2" marker-end="url(#g)"/>
-  <text x="104" y="526" font-weight="700">10 · « terminée » + questions</text>
-  <text x="104" y="554" fill="#55535E">affichées pour relecture (GEN-04)</text>
-  <text x="614" y="600" fill="#55535E">Aucune transaction SQLite ouverte pendant l'appel au modèle :</text>
-  <text x="614" y="618" fill="#55535E">dépôts de copies et corrections ne sont pas bloqués.</text>
- </g>
-</svg>
-</div>
-<div class="cote">
- <div class="boite"><h3>Table Generation</h3><ul><li>en_attente → en_cours → terminée ou erreur</li><li>nombre demandé, nombre généré, message et 3&nbsp;dates</li><li>historique : GET /devoirs/{id}/generations</li></ul></div>
- <div class="boite"><h3>Mode dégradé</h3><ul><li>Ollama injoignable ou trop lent : statut «&nbsp;erreur&nbsp;» et message clair, pas d'erreur&nbsp;500</li><li>L'API reste disponible pour tout le reste</li></ul></div>
- <div class="boite"><h3>Redémarrage du serveur</h3><ul><li>Au démarrage, une génération restée en cours passe en «&nbsp;erreur&nbsp;» avec le message «&nbsp;relancez la génération&nbsp;»</li></ul></div>
- <div class="boite"><h3>Sans arriere_plan</h3><ul><li>La route reste synchrone (interface React, scripts de mesure)</li></ul></div>
-</div>
+ <svg class="seq" width="596" height="322">
+  <defs>
+   <marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1C1B22"/></marker>
+   <marker id="g" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#55535E"/></marker>
+  </defs>
+  <!-- en-têtes -->
+  <g>
+   <rect x="0" y="0" width="92" height="24" rx="4" fill="#FFFDF8" stroke="#E3DDD1"/><text class="h" x="46" y="16" text-anchor="middle">Navigateur</text>
+   <rect x="120" y="0" width="92" height="24" rx="4" fill="#FFFDF8" stroke="#E3DDD1"/><text class="h" x="166" y="16" text-anchor="middle">API</text>
+   <rect x="250" y="0" width="92" height="24" rx="4" fill="#FFFDF8" stroke="#E3DDD1"/><text class="h" x="296" y="16" text-anchor="middle">Base SQLite</text>
+   <rect x="376" y="0" width="100" height="24" rx="4" fill="#1C1B22"/><text class="h" x="426" y="16" text-anchor="middle" style="fill:#FFFDF8">Tâche de fond</text>
+   <rect x="504" y="0" width="92" height="24" rx="4" fill="#FFFDF8" stroke="#E3DDD1"/><text class="h" x="550" y="16" text-anchor="middle">Ollama</text>
+  </g>
+  <g stroke="#C7C5C0" stroke-dasharray="3 3"><path d="M46 24V320M166 24V320M296 24V320M426 24V320M550 24V320"/></g>
+  <rect x="421" y="144" width="10" height="102" fill="#ECE6FC" stroke="#6D4AE0"/>
+  <g stroke-width="1.2" fill="none">
+   <path d="M46 52H164" stroke="#1C1B22" marker-end="url(#m)"/>
+   <path d="M166 82H294" stroke="#1C1B22" marker-end="url(#m)"/>
+   <path d="M166 112H48" stroke="#55535E" marker-end="url(#g)"/>
+   <path d="M166 146H419" stroke="#1C1B22" stroke-dasharray="4 3" marker-end="url(#m)"/>
+   <path d="M431 178H548" stroke="#1C1B22" marker-end="url(#m)"/>
+   <path d="M550 208H433" stroke="#55535E" marker-end="url(#g)"/>
+   <path d="M421 240H298" stroke="#1C1B22" marker-end="url(#m)"/>
+   <path d="M46 288H164" stroke="#1C1B22" marker-end="url(#m)"/>
+   <path d="M166 312H48" stroke="#55535E" marker-end="url(#g)"/>
+  </g>
+  <text class="t" x="52" y="46">1 · POST /devoirs/{id}/generer</text>
+  <text class="t" x="172" y="76">2 · Generation « en_attente »</text>
+  <text class="t" x="52" y="106">3 · 202 + identifiant, &lt; 1 s</text>
+  <text class="t" x="172" y="140">4 · BackgroundTasks</text>
+  <text class="t" x="437" y="172">5 · un appel par section</text>
+  <text class="g" x="437" y="202">6 · questions JSON</text>
+  <text class="t" x="304" y="234">7 · questions, « terminée »</text>
+  <rect x="8" y="258" width="200" height="62" rx="4" fill="none" stroke="#6D4AE0" stroke-dasharray="4 3"/>
+  <text x="14" y="272" style="font-weight:700;fill:#6D4AE0">toutes les 3 s</text>
+  <text class="t" x="52" y="284">8 · GET /generations/{id}</text>
+  <text class="g" x="52" y="308">statut, nombre de questions</text>
+ </svg>
+ <div class="droite">
+  <div class="barre"><h3>Statuts suivis</h3><p>en_attente → en_cours → terminée ou erreur ; historique par devoir.</p></div>
+  <div class="barre violet"><h3>Mode dégradé</h3><p>Ollama injoignable : « erreur » avec un message clair, pas d'erreur 500.</p></div>
+  <div class="barre noir"><h3>Redémarrage du serveur</h3><p>Une génération interrompue passe en « erreur » : il suffit de la relancer.</p></div>
+ </div>
 </div>
 </div></body></html>

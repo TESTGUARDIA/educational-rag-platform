@@ -1,74 +1,40 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
 <style>
-.scene{position:relative;margin-top:30px;height:560px}
-.bloc{position:absolute;padding:16px 18px}
-.bloc h3{font-size:19px;font-weight:700;margin-bottom:4px}
-.bloc .role{font-size:14px;color:#55535E;font-weight:600;margin-bottom:10px}
-.bloc ul{list-style:none;font-size:14.5px;line-height:1.45}
-.bloc li{padding-left:13px;position:relative;margin-bottom:5px}
-.bloc li:before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:#6D4AE0}
-.docker{position:absolute;left:262px;top:0;width:874px;height:560px;border:1.5px dashed #6D4AE0;border-radius:8px}
-.docker .etiq{position:absolute;top:-13px;left:18px;background:#FFFDF8;padding:0 8px;font-size:14px;font-weight:700;color:#5638C4;letter-spacing:.04em}
-.vol{position:absolute;padding:10px 14px;font-size:13.5px;line-height:1.35}
-.vol b{display:block;font-size:14px;margin-bottom:2px}
-.lien{position:absolute;font-size:13px;font-weight:600;color:#5638C4;background:#FFFDF8;padding:0 4px;text-align:center}
-svg.traits{position:absolute;left:0;top:0;pointer-events:none}
-.pied{margin-top:auto;display:flex;gap:16px}
-.pied .boite{padding:13px 18px;font-size:15px;line-height:1.45;flex:1}
-.pied b{font-weight:700}
-</style></head><body><div class="toile">
-<div class="surtitre">Pôle Génération · Fonctionnement technique 1/8</div>
-<h1>Architecture d'ensemble : où tourne chaque morceau</h1>
-<div class="sous">Une commande, <span class="puce code" style="font-size:15px">docker compose up</span>, démarre le site sur la machine de l'établissement</div>
-
-<div class="scene">
- <svg class="traits" width="1480" height="560" viewBox="0 0 1480 560">
-  <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6D4AE0"/></marker></defs>
-  <path d="M200 160 H290" stroke="#6D4AE0" stroke-width="2.4" fill="none" marker-end="url(#f)"/>
-  <path d="M572 160 H630" stroke="#6D4AE0" stroke-width="2.4" fill="none" marker-end="url(#f)"/>
-  <path d="M1060 160 H1180" stroke="#6D4AE0" stroke-width="2.4" fill="none" marker-end="url(#f)"/>
-  <!-- bus vers les volumes -->
-  <path d="M760 300 V360 M392 360 H924" stroke="#6D4AE0" stroke-width="2.4" fill="none"/>
-  <path d="M392 360 V398" stroke="#6D4AE0" stroke-width="2.4" fill="none" marker-end="url(#f)"/>
-  <path d="M658 360 V398" stroke="#6D4AE0" stroke-width="2.4" fill="none" marker-end="url(#f)"/>
-  <path d="M924 360 V398" stroke="#6D4AE0" stroke-width="2.4" fill="none" marker-end="url(#f)"/>
-  <!-- option : Ollama en conteneur -->
-  <path d="M1000 300 V360 H1048 V478" stroke="#6D4AE0" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#f)"/>
+.a{position:absolute}
+.docker{border:1px dashed #1C1B22;border-radius:4px}
+.docker .lg{position:absolute;top:-8px;left:12px;background:#FAF7F1;padding:0 6px;font-size:11px;font-weight:700;letter-spacing:.03em}
+.carte,.barre,.sombre{padding:10px 12px}
+.st{font-size:11px;font-weight:600;color:#55535E;margin:-2px 0 5px}
+.sombre .st{color:#C9BCFA}
+.vol h3{font-size:12px;margin-bottom:2px}
+.lien{font-size:11px;font-weight:600;color:#55535E}
+.bas{position:absolute;left:0;right:0;top:246px;display:flex;gap:16px}
+.bas>div{flex:1}
+</style></head><body><div class="diapo">
+<h1>Pôle Génération : le déploiement</h1><div class="pole generation">Génération</div>
+<div class="sous">Une commande, docker compose up, démarre le site sur la machine de l'établissement</div>
+<div class="corps">
+ <div class="a carte" style="left:0;top:24px;width:128px;height:124px"><h3>Navigateur</h3><div class="st">enseignant, élève</div><p>Page index.html, jeton JWT de 15 min</p></div>
+ <div class="a docker" style="left:150px;top:6px;width:518px;height:226px"><span class="lg">DOCKER COMPOSE</span></div>
+ <div class="a carte" style="left:166px;top:24px;width:170px;height:124px"><h3>frontend · Nginx</h3><div class="st">seul port exposé (80)</div><p>Sert la page, relaie /api/, retrouve l'API en 10 s si elle redémarre</p></div>
+ <div class="a barre" style="left:364px;top:24px;width:290px;height:124px"><h3>api · FastAPI</h3><div class="st">port 8000, interne à Docker</div><ul><li>Routes, droits par rôle, contrôle des PDF</li><li><b>Génération</b> (rag.py) en tâche de fond</li><li>Correction et détection</li></ul></div>
+ <div class="a sombre" style="left:690px;top:24px;width:142px;height:124px"><h3>Ollama</h3><div class="st">qwen2.5:7b</div><p>Sur la machine hôte. Arrêté : seule la génération est coupée.</p></div>
+ <div class="a carte vol" style="left:166px;top:170px;width:156px;height:48px"><h3>testguardai_db</h3><p>base SQLite</p></div>
+ <div class="a carte vol" style="left:334px;top:170px;width:156px;height:48px"><h3>uploads</h3><p>cours PDF déposés</p></div>
+ <div class="a carte vol" style="left:502px;top:170px;width:152px;height:48px"><h3>hf_cache</h3><p>modèles, ≈ 3 Go</p></div>
+ <svg class="a" style="left:0;top:0" width="832" height="260">
+  <defs><marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1C1B22"/></marker></defs>
+  <g stroke="#1C1B22" stroke-width="1.2" fill="none" marker-end="url(#m)">
+   <path d="M128 86h36"/><path d="M336 86h26"/><path d="M654 86h34"/>
+   <path d="M509 148v10H244v10"/><path d="M412 158v10"/><path d="M509 158H578v10"/>
+  </g>
  </svg>
-
- <div class="bloc boite" style="left:0;top:86px;width:200px">
-  <h3>Navigateur</h3><div class="role">enseignant ou élève</div>
-  <ul><li>Page <i>index.html</i> en HTML / JS</li><li>Appelle seulement <b>/api/…</b></li><li>Jeton JWT de 15&nbsp;min</li></ul>
+ <div class="a lien" style="left:132px;top:68px">port 80</div>
+ <div class="a lien" style="left:340px;top:68px">/api</div>
+ <div class="a lien" style="left:658px;top:68px">HTTP</div>
+ <div class="bas">
+  <div class="barre violet"><h3>Tout est local (ENF-01)</h3><p>Aucun appel à une IA externe : le cours et les copies restent sur la machine. Seul le premier démarrage télécharge les modèles.</p></div>
+  <div class="barre noir"><h3>Persistant et reproductible</h3><p>3 volumes nommés survivent aux reconstructions. Ollama peut aussi tourner en conteneur (profil ollama, PR #102).</p></div>
  </div>
- <div class="lien" style="left:204px;top:124px;width:56px;line-height:1.2">HTTP<br>port 80</div>
-
- <div class="docker"><span class="etiq">DOCKER COMPOSE · machine de l'établissement</span></div>
-
- <div class="bloc boite" style="left:292px;top:62px;width:280px">
-  <h3>frontend · Nginx</h3><div class="role">seul conteneur exposé (port 80)</div>
-  <ul><li>Sert <i>index.html</i></li><li>Relaie <b>/api/</b> vers <b>api:8000</b></li><li>PDF jusqu'à 25 Mo, attente jusqu'à 600 s</li><li>Retrouve l'API en 10 s après un redémarrage</li></ul>
- </div>
- <div class="lien" style="left:578px;top:130px">/api</div>
-
- <div class="bloc boite" style="left:634px;top:40px;width:426px;height:260px;border:1.5px solid #6D4AE0">
-  <h3>api · FastAPI (uvicorn)</h3><div class="role">port 8000, jamais exposé hors de Docker</div>
-  <ul><li>Routes, droits par rôle, contrôle des PDF</li><li>Génération : <b>src/api/rag.py</b>, en tâche de fond</li><li>Correction et détection : modèles chargés une fois au démarrage</li><li>PyTorch en version processeur : même image partout</li></ul>
- </div>
-
- <div class="vol boite" style="left:282px;top:402px;width:220px"><b>Volume testguardai_db</b>base SQLite <i>testguard.db</i> : devoirs, questions, générations</div>
- <div class="vol boite" style="left:548px;top:402px;width:220px"><b>Volume uploads</b>cours PDF déposés, sous un nom tiré au hasard</div>
- <div class="vol boite" style="left:814px;top:402px;width:200px"><b>Volume hf_cache</b>modèles Hugging Face, ≈ 3 Go, téléchargés une fois</div>
- <div class="vol" style="left:1028px;top:482px;width:96px;padding:8px 10px;border:1.5px dashed #55535E;border-radius:8px;color:#55535E;font-size:12.5px"><b style="color:#55535E;font-size:13px">ollama</b>option, PR #102</div>
-
- <div class="bloc" style="left:1184px;top:62px;width:296px;border:1.5px solid #6D4AE0;border-radius:8px;background:#ECE6FC">
-  <h3>Ollama</h3><div class="role" style="color:#5638C4">sur la machine hôte, avec le GPU</div>
-  <ul><li>Modèle <b>qwen2.5:7b</b>, réglé par la variable OLLAMA_MODEL</li><li>Adresse : host.docker.internal:11434</li><li>Arrêté : seule la génération est indisponible, le site reste en ligne</li></ul>
- </div>
- <div class="lien" style="left:1080px;top:130px">HTTP local</div>
-</div>
-
-<div class="pied">
- <div class="boite"><b>Tout est local (ENF-01).</b> Aucun appel à une API d'IA externe : le cours et les copies restent sur la machine. Seul le premier démarrage télécharge les modèles (Hugging Face, Ollama).</div>
- <div class="boite"><b>Persistant et reproductible.</b> 3 volumes nommés survivent aux reconstructions ; les poids de détection viennent d'une release GitHub, avec vérification SHA-256.</div>
 </div>
 </div></body></html>

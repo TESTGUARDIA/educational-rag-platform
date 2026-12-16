@@ -27,7 +27,7 @@ Travaille sur cette branche et pousse-la ; ne la fusionne pas sans l'accord d'An
 | `B_entonnoir_controles.png` | Chiffres réels de la mesure du 08/12 : 29 → 16 → 13 questions, 5 tuiles | Résultats, exploitation et analyse |
 | `C_distillation_gen07_gen08.png` | Feuille de route GEN-07 → GEN-08, état de chaque étape, matériel | Complexité, écarts modèle / réalité |
 
-Chaque PNG vient du `.html` du même nom (1600×900, rendu ×2). Le style commun est dans `commun.css`.
+Chaque PNG vient du `.html` du même nom (960 × 540, rendu ×2 = 1920 × 1080). Le style commun est dans `commun.css`, à la DA de la présentation (section 6).
 **Pour modifier une image** : modifier le HTML, puis refaire la capture (méthode en section 6).
 
 ## 3. TA MISSION : les slides « fonctionnement technique » de notre partie
@@ -36,7 +36,7 @@ On veut **une série de slides qui explique comment notre partie fonctionne tech
 l'architecture et tout le « bric-à-brac » derrière. Le jury doit pouvoir comprendre, slide après
 slide, ce qui se passe entre le clic « Générer » et l'affichage des questions.
 
-### Slides à produire (une image par slide, même charte que A, B, C)
+### Slides à produire (une image par slide, même DA que la présentation, section 6)
 
 1. **D1 – Architecture d'ensemble (déploiement)**
    - Navigateur → **Nginx** (conteneur frontend, sert `index.html` et relaie `/api`) → **API FastAPI**
@@ -132,18 +132,24 @@ La relecture du 16/12 a trouvé ces points (numéros de diapositive au 16/12) :
 
 ## 6. Règles de fabrication des images
 
-- **Charte** :
-  - violet IA `#6D4AE0` (survol `#5638C4`, teinte `#ECE6FC`) ;
-  - rouge `#D83A2E` seulement pour le logo et les corrections ;
-  - texte `#1C1B22`, gris `#55535E`, fond `#FFFDF8`, bordures `#E3DDD1` ;
-  - police **Montserrat**, rayons de 8 px (blocs) et 6 px (étiquettes) ;
-  - **aucune ombre, aucun dégradé, aucun emoji**.
-- **Partir de `commun.css`** : classes `.toile` (1600×900), `.surtitre`, `h1`, `.sous`, `.boite`,
-  `.puce` + `.code` / `.plein` / `.contour` / `.attente`, `.note`.
+- **DA de la présentation** (relevée sur les diapos 13 à 24 de l'audit) : chaque image est une
+  diapo entière, à poser par-dessus la diapo Google Slides.
+  - toile de 960 × 540 (capture ×2 = 1920 × 1080), fond ivoire `#FAF7F1` ;
+  - titre Montserrat gras 32 à gauche (« Pôle Génération : … »), étiquette du pôle en haut à droite :
+    **Génération = orange `#F28C28`** (Données `#E3AE16`, Évaluation `#1FA463`, Web `#2A6FDB`,
+    Cybersécurité `#4F6375`) ;
+  - sous-titre gris `#55535E` en 14, texte des blocs en 12 (13 pour les titres de bloc) ;
+  - blocs `#FFFDF8` à barre gauche de couleur (orange du pôle, violet `#6D4AE0`, noir `#1C1B22`),
+    bloc sombre `#1C1B22`, encadré lavande `#ECE6FC`, grands chiffres en violet ;
+  - **coin bas droit libre** : Google Slides y affiche le numéro de diapo ;
+  - aucune ombre, aucun dégradé, aucun emoji.
+- **Partir de `commun.css`** : classes `.diapo`, `h1`, `.pole.generation`, `.sous`, `.corps`,
+  `.carte`, `.barre` (+ `.violet`, `.noir`), `.sombre`, `.lavande`, `.etiq`, `.code`, `.grand`,
+  `.num`, `.etat` (+ `.fait`, `.pret`, `.bloque`).
 - **Capture** : Playwright bloque `file://`. Servir le dossier avec
   `python -m http.server 8765 --bind 127.0.0.1`, ouvrir `http://127.0.0.1:8765/<fichier>.html`
-  dans une fenêtre de 1600×900, capturer avec `scale: device`. **Regarder chaque PNG** :
-  pas de texte qui déborde, pas de grand vide, pas de mot seul sur une ligne.
+  dans une fenêtre de 960 × 540, capturer avec `scale: device`. **Regarder chaque PNG** :
+  pas de texte qui déborde, rien sous y = 475 (zone du numéro), pas de mot seul sur une ligne.
   Arrêter le serveur à la fin.
 - **Langue** : français simple, phrases courtes, pas d'anglicismes inutiles.
 

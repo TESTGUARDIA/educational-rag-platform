@@ -1,79 +1,34 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
 <style>
-.bandeau{display:flex;gap:10px;align-items:center;margin-top:16px}
-.flux{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:18px;align-items:stretch}
-.et{position:relative;padding:16px 18px;margin-right:34px;display:flex;flex-direction:column}
-.et:last-child{margin-right:0}
-.et:not(:last-child):after{content:"";position:absolute;right:-26px;top:50%;width:18px;height:2px;background:#6D4AE0}
-.et:not(:last-child):before{content:"";position:absolute;right:-27px;top:calc(50% - 5px);border-left:8px solid #6D4AE0;border-top:6px solid transparent;border-bottom:6px solid transparent}
-.et h3{font-size:18px;font-weight:700;display:flex;gap:10px;align-items:center}
-.num{width:26px;height:26px;border-radius:50%;background:#6D4AE0;color:#FFFDF8;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
-.et .fn{font-size:12.5px;font-weight:600;color:#5638C4;margin:4px 0 10px}
-.et p{font-size:15.5px;line-height:1.45}
-.et .mod{margin-top:auto;padding-top:12px;font-size:13.5px;color:#55535E}
-.et .mod b{color:#1C1B22;font-weight:700}
-.et.fort{border:1.5px solid #6D4AE0}
-.boucle{margin-top:16px;padding:14px 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.bc{font-size:15px;line-height:1.42;border-left:3px solid #6D4AE0;padding-left:12px}
-.bc b{display:block;font-size:16px;font-weight:700;margin-bottom:2px}
-.bas{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:16px;margin-top:16px;flex:1}
-.bas .boite{padding:14px 18px;display:flex;flex-direction:column}
-.bas h4{font-size:17px;font-weight:700;margin-bottom:10px}
-.lst{list-style:none;font-size:15px;line-height:1.45}
-.lst li{padding-left:14px;position:relative;margin-bottom:10px}
-.lst li:before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:50%;background:#6D4AE0}
-.ex{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 4px}
-.ex span{font-size:17px;background:#ECE6FC;border-radius:6px;padding:7px 12px}
-.ex span i{font-style:normal;color:#D83A2E;font-weight:700}
-.gros{font-size:44px;font-weight:700;color:#6D4AE0;line-height:1}
-</style></head><body><div class="toile">
-<div class="surtitre">Pôle Génération · Fonctionnement technique 8/8</div>
-<h1>Au-delà des questions : un prototype de problèmes de maths</h1>
-<div class="sous">Un problème en plusieurs questions, avec corrigé et barème vérifiés par le calcul. Banc d'essai, pas encore branché au site</div>
-<div class="bandeau"><span class="puce attente">prototype</span><span class="puce contour">branche feature/generation-problemes</span><span class="puce contour">src/generation/problemes/</span><span class="puce contour">GEN-07, GEN-08</span></div>
-
-<div class="flux">
- <div class="et boite fort"><h3><span class="num">1</span>Extraire</h3><div class="fn">extraction.py · ollama.py</div>
-  <p>Chaque page du PDF est rendue en image, puis transcrite en Markdown + LaTeX par un modèle de vision. Cache par page : une seule fois par cours.</p>
-  <div class="mod">modèle : <b>qwen2.5vl:7b</b> (vision)</div></div>
- <div class="et boite"><h3><span class="num">2</span>Analyser</h3><div class="fn">analyse.py</div>
-  <p>Découpage par parties, puis une fiche par notion : type (définition, théorème, méthode), énoncé, importance de&nbsp;1&nbsp;à&nbsp;3.</p>
-  <div class="mod">sortie : <b>analyse.json</b></div></div>
- <div class="et boite"><h3><span class="num">3</span>Rédiger</h3><div class="fn">generation.py</div>
-  <p>Plan du problème, puis énoncé, corrigé, barème. Le modèle déclare chaque résultat du corrigé sous forme d'expression.</p>
-  <div class="mod">modèle : <b>qwen3:8b</b>, avec raisonnement</div></div>
- <div class="et boite fort"><h3><span class="num">4</span>Vérifier</h3><div class="fn">verification.py</div>
-  <p>SymPy et mpmath (30 chiffres) recalculent chaque résultat déclaré, pour plusieurs valeurs de n. Aucun code fourni par le modèle n'est exécuté : liste blanche de fonctions.</p>
-  <div class="mod">sortie : <b>vérifications ok / fausses</b></div></div>
-</div>
-
-<div class="boucle boite">
- <div class="bc"><b>Résolution indépendante</b>Le modèle refait les calculs sans voir le corrigé ; les écarts sont signalés.</div>
- <div class="bc"><b>Correction ciblée</b>Seules les erreurs trouvées sont renvoyées au modèle, sur un nombre de tours réglable&nbsp;(<span style="white-space:nowrap">--tours</span>).</div>
- <div class="bc"><b>Relecture critique</b>Note et remarques sur le sujet ; faite par le même modèle, donc indicative.</div>
- <div class="bc"><b>Questions de cours</b>En plus du problème : questions sur les notions d'importance 3.</div>
-</div>
-
-<div class="bas">
- <div class="boite"><h4>Pourquoi lire le cours en image</h4>
-  <div style="font-size:15px;line-height:1.5">Dans un cours rédigé sous Word, la couche texte du PDF abîme les formules. Sur le cours d'intégration testé :</div>
-  <div class="ex"><span>I<sub>n</sub> → <i>𝐼'</i></span><span>x² → <i>𝑥!</i></span><span>∫ → <i>Y</i></span></div>
-  <div style="font-size:15px;line-height:1.5;margin-top:10px">C'est la limite de l'extraction actuelle (schéma 4/8) ; l'option <span style="white-space:nowrap">--texte</span> permet de comparer les deux.</div>
+.etapes{display:flex;align-items:stretch;height:132px}
+.e{flex:1;padding:10px 12px;display:flex;flex-direction:column}
+.e .t{display:flex;align-items:center;margin-bottom:4px}
+.e .t h3{margin:0}
+.e p{flex:1}
+.e .mod{font-size:10.5px;color:#55535E}
+.e .mod b{color:#1C1B22}
+.fl{width:20px;flex:none;display:flex;align-items:center;justify-content:center}
+.bas{display:flex;gap:14px;margin-top:14px;height:156px}
+.bas>div{flex:1;padding:11px 14px 11px 16px}
+.chiffres{display:flex;gap:22px;margin:4px 0 6px}
+.chiffres .grand{font-size:30px}
+</style></head><body><div class="diapo">
+<h1>Pôle Génération : les problèmes de maths</h1><div class="pole generation">Génération</div>
+<div class="sous">Un problème en plusieurs questions, corrigé et barème vérifiés par le calcul. Prototype, pas encore branché au site</div>
+<div class="corps">
+ <div class="etapes">
+  <div class="e barre"><div class="t"><span class="num">1</span><h3>Extraire</h3></div><p>Chaque page rendue en image, transcrite en Markdown + LaTeX ; une seule fois par cours.</p><div class="mod">modèle : <b>qwen2.5vl:7b</b> (vision)</div></div>
+  <div class="fl"><svg width="14" height="10"><path d="M0 5h12M8 1l4 4-4 4" stroke="#1C1B22" stroke-width="1.2" fill="none"/></svg></div>
+  <div class="e barre"><div class="t"><span class="num">2</span><h3>Analyser</h3></div><p>Fiche par notion : définition, théorème ou méthode, importance de 1 à 3.</p><div class="mod">sortie : <b>analyse.json</b></div></div>
+  <div class="fl"><svg width="14" height="10"><path d="M0 5h12M8 1l4 4-4 4" stroke="#1C1B22" stroke-width="1.2" fill="none"/></svg></div>
+  <div class="e barre"><div class="t"><span class="num">3</span><h3>Rédiger</h3></div><p>Plan, énoncé, corrigé, barème ; chaque résultat déclaré comme expression.</p><div class="mod">modèle : <b>qwen3:8b</b></div></div>
+  <div class="fl"><svg width="14" height="10"><path d="M0 5h12M8 1l4 4-4 4" stroke="#1C1B22" stroke-width="1.2" fill="none"/></svg></div>
+  <div class="e barre violet"><div class="t"><span class="num">4</span><h3>Vérifier</h3></div><p>SymPy et mpmath recalculent chaque résultat ; aucun code du modèle n'est exécuté.</p><div class="mod">puis résolution indépendante</div></div>
  </div>
- <div class="boite"><h4>Banc de mesure</h4>
-  <div style="display:flex;gap:24px;margin-bottom:8px"><div><div class="gros">8</div><div style="font-size:13.5px;color:#55535E">cas de test</div></div><div><div class="gros">5</div><div style="font-size:13.5px;color:#55535E">configurations</div></div></div>
-  <ul class="lst">
-   <li>qwen3:8b avec et sans raisonnement, en vision ou texte brut ; gpt-oss:20b ; llama3.2:3b</li>
-   <li>Copies anonymisées (C001…) : l'enseignant note sans savoir quel modèle a produit quoi</li>
-  </ul>
-  <div class="fn" style="font-size:12.5px;font-weight:600;color:#5638C4;margin-top:auto">src/generation/banc/ · GRILLE.md</div>
- </div>
- <div class="boite"><h4>Où on en est</h4>
-  <ul class="lst">
-   <li>Résultats du banc : <b>à mesurer</b> (il faut une carte graphique, voir LANCER_SUR_PC_GPU.md)</li>
-   <li>La vérification couvre les valeurs et les familles indexées par n ; une démonstration n'est vérifiée qu'à travers ses résultats</li>
-   <li>Pas encore de banque d'exercices : le modèle s'appuie sur ce qu'il sait du thème</li>
-  </ul>
+ <div class="bas">
+  <div class="carte"><h3>Pourquoi lire le cours en image</h3><p>Dans un cours rédigé sous Word, la couche texte du PDF abîme les formules : sur le cours d'intégration testé, Iₙ devient « Γ » et x² devient « x! ». L'option --texte compare les deux lectures.</p></div>
+  <div class="carte"><h3>Banc de mesure</h3><div class="chiffres"><div><div class="grand">8</div><p>cas de test</p></div><div><div class="grand">5</div><p>configurations</p></div></div><p>Copies anonymisées : l'enseignant note sans savoir quel modèle a produit quoi.</p></div>
+  <div class="barre noir"><h3>Où on en est</h3><ul><li>Résultats du banc : à mesurer, il faut un GPU</li><li>Une démonstration n'est vérifiée qu'à travers ses résultats</li><li>Pas encore de banque d'exercices</li></ul></div>
  </div>
 </div>
 </div></body></html>
