@@ -1,0 +1,26 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="commun.css">
+<style>
+table{width:100%;border-collapse:collapse;background:#FFFDF8;border:1px solid #E3DDD1}
+th{height:24px;text-align:left;font-size:10.5px;font-weight:700;color:#6D4AE0;text-transform:uppercase;letter-spacing:.03em;padding:0 10px;background:#F2EEE6}
+td{font-size:11px;padding:3px 10px;border-top:1px solid #EFEAE0;color:#55535E;line-height:1.25;vertical-align:top}
+td:first-child{font-weight:700;color:#1C1B22;width:178px}
+td:nth-child(2){width:228px}
+td:last-child{color:#6D4AE0;font-weight:600;font-size:10.5px;width:150px}
+.barre{margin-top:10px;padding:8px 16px 8px 18px}
+</style></head><body><div class="diapo">
+<h1>Pôle Génération : qualité contre temps</h1><div class="pole generation">Génération</div>
+<div class="sous">Notre règle : la fidélité au cours passe avant le nombre de questions et la vitesse</div>
+<div class="corps">
+ <table>
+  <tr><th>Réglage retenu</th><th>Ce qu'on gagne</th><th>Ce que ça coûte</th><th>Mesure</th></tr>
+  <tr><td>Modèle local de 7 milliards</td><td>Aucun cours ne sort (ENF-01) ; moins de rejets attendus qu'avec le 3 B</td><td>Un GPU : ≈ 2 min par question gardée avec le 3 B sur processeur</td><td>7 B : à mesurer sur GPU</td></tr>
+  <tr><td>Une requête par section</td><td>Tout le cours est couvert</td><td>Autant d'appels au modèle que de sections</td><td>8 thèmes sur 9 couverts</td></tr>
+  <tr><td>Source vérifiée (GEN-02)</td><td>Aucune question livrée ne cite un passage absent du cours</td><td>13 questions sur 29 jetées avec le 3 B ; on en demande une de plus par section</td><td>13 gardées sur 15 demandées</td></tr>
+  <tr><td>Schéma JSON imposé</td><td>Réponse lisible du premier coup</td><td>Un format strict peut gêner le raisonnement (Tam et al., 2024) ; LaTeX à réparer</td><td>17 JSON valides sur 17</td></tr>
+  <tr><td>Température 0,2, relance à 0,7</td><td>Moins d'inventions ; la relance sort d'une boucle</td><td>Moins de variété dans les questions</td><td>boucle : 800 et 870 s</td></tr>
+  <tr><td>Sorties et champs bornés</td><td>Plus de génération qui boucle 30 min</td><td>Une réponse très longue serait coupée</td><td>600 jetons par question + 400</td></tr>
+  <tr><td>Génération en tâche de fond</td><td>La route répond en moins d'une seconde</td><td>Suivre l'état : table Generation, interrogée toutes les 3 s</td><td>PR #101</td></tr>
+  <tr><td>QLoRA 4 bits, r = 16</td><td>L'ajustement tient dans 8 Go de mémoire GPU</td><td>Poids moins précis qu'en 16 bits ; ≈ 20 h pour produire le dataset</td><td>à lancer (GEN-07, 08)</td></tr>
+ </table>
+</div>
+</div></body></html>

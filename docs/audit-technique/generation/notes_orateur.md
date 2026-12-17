@@ -1,4 +1,4 @@
-# Notes de l'orateur : schémas B, C et D1 à D8 (pôle Génération)
+# Notes de l'orateur : schémas B, C, D1 à D8, E et F (pôle Génération)
 
 Préparé pour l'audit technique du 17/12. Chaque diapositive a un fichier HTML (source) et
 une capture PNG de 1600 × 900 (échelle ×2) dans ce dossier. Les chiffres viennent du code,
@@ -29,6 +29,8 @@ La grille d'audit (diapo 41) renvoie à ces numéros.
 | D7 · Qualité et robustesse | Pôle Génération : la qualité | 58 | annexe |
 | D8 · Prototype de problèmes de maths | Pôle Génération : les problèmes de maths | 59 | annexe |
 | C · GEN-07 et GEN-08 | Pôle Génération : GEN-07 et GEN-08 | 60 | annexe |
+| E · Démarche itérative | Pôle Génération : essayer, mesurer, corriger | 61 | annexe |
+| F · Compromis qualité / temps | Pôle Génération : qualité contre temps | 62 | annexe |
 
 Les notes de A (diapo 15) sont celles de la présentation, écrites avant ces schémas. B et C
 ont leurs notes juste après ; D1 à D8 suivent. Les mêmes textes sont dans les notes de
@@ -265,3 +267,67 @@ encore à mesurer : il faut une carte graphique.
 | Vérification numérique (liste blanche, 30 chiffres) | `src/generation/problemes/verification.py` |
 | Ligne de commande | `src/generation/problemes/__main__.py`, `README.md` |
 | Banc de mesure (cas, configurations, grille) | `src/generation/banc/` (`cas.json`, `configs.json`, `GRILLE.md`, `LANCER_SUR_PC_GPU.md`) |
+
+---
+
+## E : Essayer, mesurer, corriger, diapo 61 (`E_demarche_iterative`)
+
+Notre démarche est itérative : on essaie un réglage sur les mêmes cours, on le mesure, puis on
+le garde ou on le défait.
+
+1. En mars, la génération appelait gpt-4o-mini, puis Gemini, avec une recherche par
+   similarité (Chroma, 4 extraits). Le cours partait chez un tiers, ce que le cahier des
+   charges interdit (ENF-01). En juin, tout passe en local avec Ollama, au prix d'un modèle
+   plus petit et plus lent.
+2. Le modèle ne recevait que les 10 premiers extraits de 1 000 caractères : une partie du
+   cours n'était jamais interrogée. On l'a remplacé par une requête par section de
+   1 800 caractères, sur tout le cours, sans recherche par similarité.
+3. En novembre, pour itérer vite, on a développé avec llama3.2:3b sur le processeur d'un
+   portable. Il recopiait l'exemple du prompt (une intégration par parties dans un cours de
+   photosynthèse), renvoyait du JSON mal formé et générait 4 questions pour 2 demandées ;
+   une génération a bouclé 30 minutes. Exemple retiré, sorties bornées, nombre de questions
+   limité par section.
+4. En décembre : schéma JSON imposé, température de 0,7 à 0,2, source comparée au texte du
+   cours. Résultat : 17 JSON valides sur 17, mais 13 questions sur 29 écartées parce que le
+   passage cité est introuvable. On demande donc une question de plus par section.
+5. La consigne plus longue du niveau de Bloom (GEN-05) a fait boucler une section : 800 et
+   870 s au lieu de 115 et 259 s. Relancée à la même température, elle rebouclait à
+   l'identique : la relance se fait maintenant à 0,7, et la longueur de chaque champ est
+   bornée par le schéma.
+
+Prochaine étape : refaire la même mesure avec qwen2.5:7b sur GPU, puis avec le modèle ajusté.
+
+| Étape | Source |
+|---|---|
+| 1 | commits `71c572e` (OpenAI, Chroma, k = 4), `03caa33` (Gemini), `11918db` et `6aff86d` (Ollama, Chroma retiré) |
+| 2 | `11918db^:src/api/rag.py` (`chunks[:10]`, 1 000 caractères), puis `11918db` (sections de 1 800) |
+| 3 | commits `fee2bbe` (exemple recopié), `16eded1` (JSON mal formé), `db5988d` (4 pour 2), `5285041` (boucle de 30 min) |
+| 4 | commit `96f9fad` ; mesure du 08/12 (`scripts/mesurer_generation.py`, diapo 16) |
+| 5 | commits `9dce842` (800 et 870 s, relance à 0,7) et `671c232` (champs bornés) |
+
+## F : Qualité contre temps, diapo 62 (`F_compromis_qualite_temps`)
+
+Chaque réglage a un prix. Notre règle : la fidélité au cours passe avant le nombre de
+questions et avant la vitesse. Le modèle local de 7 milliards protège les cours, mais il
+demande un GPU : avec le 3 B sur processeur, il faut environ 2 minutes par question gardée,
+et le 7 B reste à mesurer. Une requête par section couvre tout le cours, mais multiplie les
+appels. Le contrôle des sources écarte toute question inventée, au prix de questions jetées
+(13 sur 29 avec le 3 B) : on demande donc une question de plus par section. Le schéma JSON
+rend les réponses lisibles du premier coup, mais un format strict peut gêner le raisonnement
+(Tam et al., 2024) ; c'est pourquoi le champ « raisonnement » vient avant la réponse, et le
+LaTeX abîmé par la grammaire est réparé. Une température basse donne moins d'inventions,
+mais aussi moins de variété. Les sorties bornées évitent les boucles, mais couperaient une
+réponse très longue. La tâche de fond rend la main tout de suite, mais il faut suivre l'état
+de la génération. Enfin, QLoRA en 4 bits fait tenir l'ajustement dans les 8 Go de la
+RTX 5060, avec des poids moins précis qu'en 16 bits.
+
+| Ligne | Source |
+|---|---|
+| Modèle local, ≈ 2 min par question | ENF-01 ; mesure du 08/12 (diapo 16) |
+| Requête par section, 8 thèmes sur 9 | `src/api/rag.py` (`decouper_sections`) ; mesure du 08/12 |
+| Source vérifiée, une question de plus | commit `96f9fad` ; mesure du 08/12 (13 sur 29 écartées) |
+| Schéma JSON, LaTeX réparé | commits `96f9fad`, `5285041` ; Tam et al. (2024), `docs/etat-de-l-art-generation.md` |
+| Température 0,2, relance à 0,7 | `rag.py` (`OLLAMA_TEMPERATURE`, `TEMPERATURE_RELANCE`) ; commit `9dce842` |
+| Sorties bornées | `rag.py` (`num_predict = 600 × n + 400`) ; commit `5285041` |
+| Tâche de fond | commit `21b8309` (PR #101) |
+| QLoRA 4 bits, r = 16, ≈ 20 h | `docs/plan-gen08.md` (branche `feature/gen-07`) ; diapo 60 |
