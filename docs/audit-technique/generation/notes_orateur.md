@@ -297,6 +297,16 @@ le garde ou on le défait.
 
 Prochaine étape : refaire la même mesure avec qwen2.5:7b sur GPU, puis avec le modèle ajusté.
 
+Méthodes de raisonnement (colonne de droite de la diapo) : l'ensemble suit une démarche
+expérimentale, sur les mêmes cours et avec le même script de mesure. Étapes 1 et 2 :
+déduction, à partir d'une exigence (ENF-01 exclut tout service en ligne) ou d'un calcul
+simple (10 extraits de 1 000 caractères, c'est 10 000 caractères au plus, moins qu'un cours
+entier). Étape 3 : essai-erreur, un petit modèle rapide fait apparaître les défauts tôt.
+Étape 4 : hypothético-déductif, l'hypothèse « un LLM peut inventer une source » est testée en
+comparant chaque source au texte du cours (13 questions sur 29 écartées). Étape 5 :
+abduction, on remonte du symptôme (un JSON tronqué après 800 s) à la cause la plus probable
+(une boucle dans le champ « raisonnement »), puis on la vérifie en relançant à 0,7.
+
 | Étape | Source |
 |---|---|
 | 1 | commits `71c572e` (OpenAI, Chroma, k = 4), `03caa33` (Gemini), `11918db` et `6aff86d` (Ollama, Chroma retiré) |
@@ -320,6 +330,12 @@ mais aussi moins de variété. Les sorties bornées évitent les boucles, mais c
 réponse très longue. La tâche de fond rend la main tout de suite, mais il faut suivre l'état
 de la génération. Enfin, QLoRA en 4 bits fait tenir l'ajustement dans les 8 Go de la
 RTX 5060, avec des poids moins précis qu'en 16 bits.
+
+Méthode : arbitrage coût / bénéfice avec une priorité fixe (fidélité au cours, puis nombre de
+questions, puis vitesse). La colonne « Fondé sur » dit d'où vient chaque décision : une
+exigence du cahier des charges (ENF-01, ING-02, ENF-04), une mesure (08/12), la littérature
+(Tam et al., 2024), une expérience (boucle de 800 et 870 s), un diagnostic (génération de
+30 min) ou une contrainte matérielle (8 Go de mémoire GPU).
 
 | Ligne | Source |
 |---|---|
