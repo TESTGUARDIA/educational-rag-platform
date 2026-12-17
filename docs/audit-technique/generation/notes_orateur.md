@@ -297,7 +297,7 @@ le garde ou on le défait.
 
 Prochaine étape : refaire la même mesure avec qwen2.5:7b sur GPU, puis avec le modèle ajusté.
 
-Méthodes de raisonnement (colonne de droite de la diapo) : l'ensemble suit une démarche
+Méthodes de raisonnement (à dire à l'oral, plus affichées sur la diapo) : l'ensemble suit une démarche
 expérimentale, sur les mêmes cours et avec le même script de mesure. Étapes 1 et 2 :
 déduction, à partir d'une exigence (ENF-01 exclut tout service en ligne) ou d'un calcul
 simple (10 extraits de 1 000 caractères, c'est 10 000 caractères au plus, moins qu'un cours

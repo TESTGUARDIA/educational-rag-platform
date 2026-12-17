@@ -2,7 +2,7 @@
 <style>
 .frise{display:flex;flex-direction:column;gap:5px;position:relative}
 .frise:before{content:"";position:absolute;left:25px;top:14px;bottom:14px;width:2px;background:#E3DDD1}
-.etape{display:grid;grid-template-columns:52px 1fr 1fr 1fr 172px;gap:0;align-items:stretch}
+.etape{display:grid;grid-template-columns:52px 1fr 1fr 1fr;gap:0;align-items:stretch}
 .quand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;z-index:1}
 .quand .num{margin:0}
 .quand span:not(.num){font-size:10px;font-weight:700;color:#55535E;background:#FAF7F1;padding:0 2px}
@@ -10,51 +10,44 @@
 .cel:nth-child(2){border-left:4px solid #F28C28;border-radius:4px 0 0 4px}
 .cel:last-child{border-radius:0 4px 4px 0}
 .cel p{font-size:10.5px;line-height:1.3}
-.cel.raison{background:#ECE6FC;border-color:#D9CFF7}
-.cel.raison p b{color:#5638C4}
-.tete{display:grid;grid-template-columns:52px 1fr 1fr 1fr 172px;margin-bottom:-2px}
+.tete{display:grid;grid-template-columns:52px 1fr 1fr 1fr;margin-bottom:-2px}
 .tete div{font-size:10.5px;font-weight:700;color:#6D4AE0;text-transform:uppercase;letter-spacing:.03em;padding:0 10px}
 .lavande{margin-top:10px;padding:8px 16px;font-size:12px}
 </style></head><body><div class="diapo">
 <h1>Pôle Génération : essayer, mesurer, corriger</h1><div class="pole generation">Génération</div>
 <div class="sous">Démarche expérimentale : chaque changement est essayé sur les mêmes cours, mesuré, puis gardé ou défait</div>
 <div class="corps">
- <div class="tete"><div></div><div>Ce qu'on a essayé</div><div>Ce qu'on a constaté</div><div>Ce qu'on a changé</div><div>Raisonnement</div></div>
+ <div class="tete"><div></div><div>Ce qu'on a essayé</div><div>Ce qu'on a constaté</div><div>Ce qu'on a changé</div></div>
  <div class="frise">
   <div class="etape">
    <div class="quand"><span class="num">1</span><span>mars</span></div>
    <div class="cel"><p><b>Modèle en ligne</b> : gpt-4o-mini, puis Gemini, avec recherche par similarité (Chroma, 4 extraits)</p></div>
-   <div class="cel"><p>Le cours part chez un tiers (contraire à <b>ENF-01</b>) ; une clé d'API à protéger</p></div>
+   <div class="cel"><p>Le cours part chez un tiers (contraire à <b>ENF&#8209;01</b>) ; une clé d'API à protéger</p></div>
    <div class="cel"><p><b>Tout en local</b> avec Ollama (juin), au prix d'un modèle plus petit et plus lent</p></div>
-   <div class="cel raison"><p><b>Déduction</b> : ENF-01 exclut tout service en ligne</p></div>
   </div>
   <div class="etape">
    <div class="quand"><span class="num">2</span><span>juin</span></div>
    <div class="cel"><p>Envoyer au modèle les <b>10 premiers extraits</b> de 1&nbsp;000 caractères</p></div>
    <div class="cel"><p>Une partie du cours n'est <b>jamais interrogée</b></p></div>
    <div class="cel"><p><b>Une requête par section</b> de 1&nbsp;800 caractères, sur tout le cours, sans recherche par similarité</p></div>
-   <div class="cel raison"><p><b>Déduction</b> : 10 extraits = 10&nbsp;000 caractères au plus</p></div>
   </div>
   <div class="etape">
    <div class="quand"><span class="num">3</span><span>nov.</span></div>
    <div class="cel"><p><b>llama3.2:3b</b> sur le processeur d'un portable, pour itérer vite</p></div>
    <div class="cel"><p>Exemple du prompt recopié en SVT, JSON mal formé, 4 questions pour 2, une génération qui boucle <b>30 min</b></p></div>
    <div class="cel"><p>Exemple retiré, <b>sorties bornées</b>, nombre de questions limité par section</p></div>
-   <div class="cel raison"><p><b>Essai-erreur</b> : un petit modèle montre vite les défauts</p></div>
   </div>
   <div class="etape">
    <div class="quand"><span class="num">4</span><span>déc.</span></div>
    <div class="cel"><p><b>Schéma JSON imposé</b>, température 0,7 → 0,2, source comparée au texte du cours</p></div>
    <div class="cel"><p>17 JSON valides sur 17, mais <b>13 questions sur 29 écartées</b> (45 %) : passage cité introuvable</p></div>
    <div class="cel"><p>On demande <b>une question de plus</b> par section pour compenser les rejets</p></div>
-   <div class="cel raison"><p><b>Hypothético-déductif</b> : « un LLM invente des sources », testé sur 29 questions</p></div>
   </div>
   <div class="etape">
    <div class="quand"><span class="num">5</span><span>déc.</span></div>
    <div class="cel"><p>Consigne plus longue pour le niveau de Bloom (<b>GEN-05</b>)</p></div>
    <div class="cel"><p>Une section boucle : <b>800 et 870 s</b> au lieu de 115 et 259 s ; relancée à 0,2, elle reboucle à l'identique</p></div>
    <div class="cel"><p><b>Relance à 0,7</b> et longueur de chaque champ bornée par le schéma</p></div>
-   <div class="cel raison"><p><b>Abduction</b> : du symptôme (JSON tronqué) à la cause (une boucle)</p></div>
   </div>
  </div>
 </div>
